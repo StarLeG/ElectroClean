@@ -20,7 +20,7 @@ namespace {
  */
 struct UninstallHive
 {
-    const char *path;        /**< Путь ветки для QSettings. */
+    const char *path;         /**< Путь ветки для QSettings. */
     const char *architecture; /**< Разрядность программ в этой ветке. */
 };
 
@@ -53,8 +53,8 @@ QList<InstalledProgram> programsInHive(const UninstallHive &hive)
 
         registry.endGroup();
 
-        if (auto program = programFromUninstallValues(keyName, values,
-                                                      QString::fromLatin1(hive.architecture)))
+        if (auto program =
+                programFromUninstallValues(keyName, values, QString::fromLatin1(hive.architecture)))
             found.append(*program);
     }
 

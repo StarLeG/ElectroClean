@@ -63,7 +63,7 @@ struct SupportDetails
     QString belarusIban;     /**< IBAN для пополнения счёта в Беларуси. */
     QString belarusIbanPath; /**< Путь в ЕРИП до пополнения этого счёта. */
 
-    QString sberPhone;        /**< Номер телефона для перевода клиентам Сбер Банка. */
+    QString sberPhone;         /**< Номер телефона для перевода клиентам Сбер Банка. */
     QString sberRecipientNote; /**< Напоминание проверить имя получателя перед оплатой. */
 };
 

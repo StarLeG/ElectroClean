@@ -30,10 +30,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Установить clang-format
-        run: sudo apt-get update && sudo apt-get install -y clang-format
+        # Стиль оформления проверяется той же мажорной версией, которой код
+        # отформатирован. Пакет clang-format из Ubuntu старее и часть настроек
+        # .clang-format не понимает.
+        run: pip install clang-format==20.1.8
 
-      # Версия clang-format на раннере отличается от локальной, поэтому сверяется
-      # результат, а не текст diff: --dry-run молчит, когда править нечего.
+      # Сверяется результат форматирования, а не текст diff.
       - name: Проверить форматирование
         run: |
           git ls-files '*.cpp' '*.h' '*.hpp' | xargs clang-format -i

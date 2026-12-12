@@ -12,8 +12,7 @@
 namespace electroclean {
 
 ProgramListLoader::ProgramListLoader(IPlatformBackend *backend, QObject *parent)
-    : QObject(parent)
-    , m_backend(backend)
+    : QObject(parent), m_backend(backend)
 {
 }
 

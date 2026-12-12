@@ -53,13 +53,13 @@ bool isComponent(const QString &keyName, const QString &name, const QString &sys
 
     // Пакеты драйверов лежат среди приложений, но SystemComponent им не ставят,
     // поэтому отличить их можно только по названию.
-    if (name.startsWith(QStringLiteral("Windows Driver Package"), Qt::CaseInsensitive)
-        || name.startsWith(QStringLiteral("Пакет драйверов Windows"), Qt::CaseInsensitive))
+    if (name.startsWith(QStringLiteral("Windows Driver Package"), Qt::CaseInsensitive) ||
+        name.startsWith(QStringLiteral("Пакет драйверов Windows"), Qt::CaseInsensitive))
         return true;
 
-    return name.startsWith(QStringLiteral("Security Update"), Qt::CaseInsensitive)
-        || name.startsWith(QStringLiteral("Update for"), Qt::CaseInsensitive)
-        || name.startsWith(QStringLiteral("Hotfix for"), Qt::CaseInsensitive);
+    return name.startsWith(QStringLiteral("Security Update"), Qt::CaseInsensitive) ||
+           name.startsWith(QStringLiteral("Update for"), Qt::CaseInsensitive) ||
+           name.startsWith(QStringLiteral("Hotfix for"), Qt::CaseInsensitive);
 }
 
 } // namespace
@@ -84,16 +84,16 @@ std::optional<InstalledProgram> programFromUninstallValues(const QString &keyNam
     program.source = registrySource;
 
     bool sizeOk = false;
-    const qint64 sizeKilobytes =
-        values.value(QStringLiteral("EstimatedSize")).toLongLong(&sizeOk);
+    const qint64 sizeKilobytes = values.value(QStringLiteral("EstimatedSize")).toLongLong(&sizeOk);
     // EstimatedSize хранится в килобайтах; нулевое и нечисловое значение — «неизвестно».
     if (sizeOk && sizeKilobytes > 0)
         program.sizeBytes = sizeKilobytes * 1024;
 
     const QString systemComponent = values.value(QStringLiteral("SystemComponent")).trimmed();
     const QString parentKey = values.value(QStringLiteral("ParentKeyName")).trimmed();
-    const bool noUninstallCommand = program.uninstallString.isEmpty()
-        && values.value(QStringLiteral("QuietUninstallString")).trimmed().isEmpty();
+    const bool noUninstallCommand =
+        program.uninstallString.isEmpty() &&
+        values.value(QStringLiteral("QuietUninstallString")).trimmed().isEmpty();
 
     if (isComponent(keyName, name, systemComponent, parentKey)) {
         program.group = ProgramGroup::System;

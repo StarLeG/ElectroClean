@@ -24,9 +24,9 @@ ProjectInfo projectInfo()
 
     info.applicationName = QStringLiteral(ELECTROCLEAN_APPLICATION_NAME);
     info.version = QStringLiteral(ELECTROCLEAN_VERSION_STRING);
-    info.description = QStringLiteral(
-        "Деинсталлятор с глубокой очисткой остатков, монитором установки "
-        "и менеджером автозапуска");
+    info.description =
+        QStringLiteral("Деинсталлятор с глубокой очисткой остатков, монитором установки "
+                       "и менеджером автозапуска");
     info.license = QStringLiteral("GPL-3.0-or-later");
     info.homepageUrl = QStringLiteral(ELECTROCLEAN_HOMEPAGE_URL);
 
@@ -40,10 +40,9 @@ ProjectInfo projectInfo()
     info.email = QStringLiteral("info@electroman.by");
     info.telegram = QStringLiteral("@ElectroManBY");
 
-    info.authorSites = QStringList{
-        QStringLiteral("https://modbustoolkit.electroman.by"),
-        QStringLiteral("https://electroman.by"),
-        QStringLiteral("https://bp-diary.electroman.by/")};
+    info.authorSites = QStringList{QStringLiteral("https://modbustoolkit.electroman.by"),
+                                   QStringLiteral("https://electroman.by"),
+                                   QStringLiteral("https://bp-diary.electroman.by/")};
 
     info.issuesUrl = repositoryUrl + QStringLiteral("/issues");
     info.releasesUrl = repositoryUrl + QStringLiteral("/releases");
@@ -59,17 +58,15 @@ SupportDetails supportDetails()
     support.yooMoneyUrl = QStringLiteral("https://yoomoney.ru/to/4100119514684342");
 
     support.webMoneyUrl = QStringLiteral("https://pay.web.money/d/1kji");
-    support.webMoneyBotUrl =
-        QStringLiteral("https://t.me/WebMoneyWalletBot/donate?startapp=1kji");
+    support.webMoneyBotUrl = QStringLiteral("https://t.me/WebMoneyWalletBot/donate?startapp=1kji");
 
     support.belarusIban = QStringLiteral("BY18 BPSB 3014 F000 0000 1164 7609");
-    support.belarusIbanPath = QStringLiteral(
-        "ЕРИП → Банковские, финансовые услуги → Банки, НКФО → Сбер Банк → "
-        "Пополнение счета с картой");
+    support.belarusIbanPath =
+        QStringLiteral("ЕРИП → Банковские, финансовые услуги → Банки, НКФО → Сбер Банк → "
+                       "Пополнение счета с картой");
 
     support.sberPhone = QStringLiteral("+375 29 714-28-82");
-    support.sberRecipientNote =
-        QStringLiteral("Перед оплатой проверьте имя получателя.");
+    support.sberRecipientNote = QStringLiteral("Перед оплатой проверьте имя получателя.");
 
     return support;
 }

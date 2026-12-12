@@ -202,7 +202,8 @@ void ProgramListTest::sortsSizeNumerically()
     proxy.setSourceModel(&model);
     proxy.sort(static_cast<int>(electroclean::ProgramColumn::Size), Qt::DescendingOrder);
 
-    const QModelIndex firstName = proxy.index(0, static_cast<int>(electroclean::ProgramColumn::Name));
+    const QModelIndex firstName =
+        proxy.index(0, static_cast<int>(electroclean::ProgramColumn::Name));
     QCOMPARE(proxy.data(firstName).toString(), QStringLiteral("Большая"));
 }
 

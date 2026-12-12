@@ -11,8 +11,7 @@
 
 namespace electroclean {
 
-ProgramFilterProxy::ProgramFilterProxy(QObject *parent)
-    : QSortFilterProxyModel(parent)
+ProgramFilterProxy::ProgramFilterProxy(QObject *parent) : QSortFilterProxyModel(parent)
 {
     setDynamicSortFilter(true);
     setSortRole(Qt::UserRole);
@@ -54,8 +53,7 @@ bool ProgramFilterProxy::filterAcceptsRow(int sourceRow, const QModelIndex &sour
     const auto contains = [this](const QString &field) {
         return field.toLower().contains(m_filterText);
     };
-    return contains(program->name) || contains(program->publisher)
-        || contains(program->version);
+    return contains(program->name) || contains(program->publisher) || contains(program->version);
 }
 
 bool ProgramFilterProxy::lessThan(const QModelIndex &left, const QModelIndex &right) const
@@ -65,8 +63,8 @@ bool ProgramFilterProxy::lessThan(const QModelIndex &left, const QModelIndex &ri
 
     // Столбцы без сырого значения сортируются по видимому тексту.
     if (!leftValue.isValid() || !rightValue.isValid()) {
-        return sourceModel()->data(left, Qt::DisplayRole).toString()
-            < sourceModel()->data(right, Qt::DisplayRole).toString();
+        return sourceModel()->data(left, Qt::DisplayRole).toString() <
+               sourceModel()->data(right, Qt::DisplayRole).toString();
     }
 
     // QVariant сам оператора «меньше» не определяет, поэтому сравниваются

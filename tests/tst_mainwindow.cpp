@@ -42,28 +42,29 @@ private slots:
 
 private:
     /**
- * @brief Источник списка, который ничего не читает.
- *
- * Тесту окна настоящий реестр не нужен: данные он передаёт напрямую, а фоновое
- * чтение только мешало бы, завершаясь уже после уничтожения окна.
- */
-class EmptyBackend : public IPlatformBackend
-{
-public:
-    QList<InstalledProgram> installedPrograms() const override { return {}; }
-};
+     * @brief Источник списка, который ничего не читает.
+     *
+     * Тесту окна настоящий реестр не нужен: данные он передаёт напрямую, а фоновое
+     * чтение только мешало бы, завершаясь уже после уничтожения окна.
+     */
+    class EmptyBackend : public IPlatformBackend
+    {
+    public:
+        QList<InstalledProgram> installedPrograms() const override { return {}; }
+    };
 
-/** @brief Окно с пустым источником списка для тестов. Владение у вызывающего. */
-MainWindow *testWindow()
-{
-    auto *window = new MainWindow(nullptr, new EmptyBackend);
-    // Конструктор запускает чтение списка. Дожидаемся его здесь, чтобы к концу
-    // теста в пуле потоков не оставалось задачи, обращающейся к окну.
-    QSignalSpy loaded(window->m_loader, &ProgramListLoader::loaded);
-    loaded.wait(5000);
-    return window;
-}
-    void loadInto(electroclean::MainWindow &window, const QList<electroclean::InstalledProgram> &programs);
+    /** @brief Окно с пустым источником списка для тестов. Владение у вызывающего. */
+    MainWindow *testWindow()
+    {
+        auto *window = new MainWindow(nullptr, new EmptyBackend);
+        // Конструктор запускает чтение списка. Дожидаемся его здесь, чтобы к концу
+        // теста в пуле потоков не оставалось задачи, обращающейся к окну.
+        QSignalSpy loaded(window->m_loader, &ProgramListLoader::loaded);
+        loaded.wait(5000);
+        return window;
+    }
+    void loadInto(electroclean::MainWindow &window,
+                  const QList<electroclean::InstalledProgram> &programs);
 };
 
 void MainWindowTest::loadInto(MainWindow &window, const QList<InstalledProgram> &programs)
@@ -132,8 +133,10 @@ void MainWindowTest::groupSwitchChangesRows()
     systemGroup->setChecked(true);
 
     QCOMPARE(window->m_programTable->model()->rowCount(), 1);
-    const QModelIndex name = window->m_programTable->model()->index(0, static_cast<int>(ProgramColumn::Name));
-    QCOMPARE(window->m_programTable->model()->data(name).toString(), QStringLiteral("Среда выполнения"));
+    const QModelIndex name =
+        window->m_programTable->model()->index(0, static_cast<int>(ProgramColumn::Name));
+    QCOMPARE(window->m_programTable->model()->data(name).toString(),
+             QStringLiteral("Среда выполнения"));
 }
 
 } // namespace electroclean

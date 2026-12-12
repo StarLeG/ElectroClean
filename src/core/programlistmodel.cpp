@@ -27,10 +27,7 @@ QString formatSize(qint64 sizeBytes)
 
 } // namespace
 
-ProgramListModel::ProgramListModel(QObject *parent)
-    : QAbstractTableModel(parent)
-{
-}
+ProgramListModel::ProgramListModel(QObject *parent) : QAbstractTableModel(parent) {}
 
 void ProgramListModel::setPrograms(const QList<InstalledProgram> &programs)
 {
@@ -97,7 +94,7 @@ QVariant ProgramListModel::data(const QModelIndex &index, int role) const
         return formatSize(program.sizeBytes);
     case ProgramColumn::InstallDate:
         return program.installDate.isValid() ? program.installDate.toString(Qt::ISODate)
-                                              : QString();
+                                             : QString();
     case ProgramColumn::InstallLocation:
         return program.installLocation;
     case ProgramColumn::Architecture:

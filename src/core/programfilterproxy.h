@@ -64,7 +64,7 @@ protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 
 private:
-    QString m_filterText; /**< Текст фильтра в нижнем регистре. */
+    QString m_filterText;                              /**< Текст фильтра в нижнем регистре. */
     ProgramGroup m_group = ProgramGroup::Applications; /**< Показываемая группа. */
 };
 
