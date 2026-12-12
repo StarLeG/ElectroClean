@@ -13,6 +13,8 @@
 #ifndef ELECTROCLEAN_CORE_PLATFORMINTERFACES_H
 #define ELECTROCLEAN_CORE_PLATFORMINTERFACES_H
 
+#include <atomic>
+
 #include <QDate>
 #include <QList>
 #include <QString>
@@ -30,7 +32,7 @@ enum class ProgramGroup
 {
     Applications, /**< Обычные установленные приложения. */
     System,       /**< Компоненты, обновления, среды выполнения и драйверы. */
-    Hidden,       /**< Записи без команды удаления, которые не являются компонентами. */
+    Hidden,       /**< Скрытые компоненты и записи без команды удаления. */
     Store,        /**< Пакеты магазинов: Microsoft Store, Flatpak, Snap. */
     Libraries     /**< Разделяемые библиотеки; осмысленно на Linux. */
 };
@@ -52,6 +54,8 @@ struct InstalledProgram
     qint64 sizeBytes = 0;    /**< Оценочный размер, байт; 0 — неизвестен. */
     QDate installDate;       /**< Дата установки; невалидна, если источник её не дал. */
     QString architecture;    /**< Разрядность, например "x64". */
+    QString registryPath;    /**< Полный путь к ключу Uninstall с учётом ветки и разрядности. */
+    QString iconPath;        /**< Значок установленной программы, иногда с индексом ресурса. */
     QString source;          /**< Откуда взята запись: реестр, пакетный менеджер. */
     ProgramGroup group = ProgramGroup::Applications; /**< Группа в списке. */
     bool isSystemComponent = false;                  /**< Системный компонент, а не приложение. */
@@ -74,6 +78,30 @@ public:
      * @return Записи в порядке, данном источником; пустой список, если источник недоступен.
      */
     virtual QList<InstalledProgram> installedPrograms() const = 0;
+
+    /**
+     * @brief Выполняет чтение с возможностью прерывания между записями.
+     * @param[in] cancelled Запрос отмены; неполный список загрузчик отбрасывает.
+     * @param[out] warning Причина недоступности одного из источников.
+     * @return Записи доступных источников.
+     */
+    virtual QList<InstalledProgram> loadPrograms(const std::atomic_bool &cancelled,
+                                                 QString &warning) const
+    {
+        warning.clear();
+        return cancelled ? QList<InstalledProgram>{} : installedPrograms();
+    }
+
+    /**
+     * @brief Открывает системный редактор на записи установленной программы.
+     * @param[in] path Полный путь к ключу Uninstall.
+     * @return Удалось ли запустить редактор; без поддержки реестра всегда false.
+     */
+    virtual bool openRegistryKey(const QString &path) const
+    {
+        Q_UNUSED(path)
+        return false;
+    }
 };
 
 /**

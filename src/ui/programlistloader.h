@@ -43,6 +43,12 @@ public:
      */
     void load();
 
+    /** @brief Просит прервать чтение. Ранее показанные записи остаются в таблице. */
+    void cancel();
+
+    /** @brief Последнее предупреждение источника. */
+    QString warning() const { return m_warning; }
+
     /**
      * @brief Дожидается текущего чтения, если оно ещё идёт.
      *
@@ -58,9 +64,20 @@ signals:
      */
     void loaded(const QList<InstalledProgram> &programs);
 
+    /** @brief Чтение отменено, частичные данные отброшены. */
+    void cancelled();
+
 private:
-    IPlatformBackend *m_backend = nullptr; /**< Источник списка, не во владении. */
-    QFutureWatcher<QList<InstalledProgram>> *m_watcher = nullptr; /**< Текущее чтение. */
+    /** @brief Результат одной попытки чтения в рабочем потоке. */
+    struct Result
+    {
+        QList<InstalledProgram> programs;
+        QString warning;
+    };
+    std::atomic_bool m_cancelRequested{false};
+    QString m_warning;
+    IPlatformBackend *m_backend = nullptr;       /**< Источник списка, не во владении. */
+    QFutureWatcher<Result> *m_watcher = nullptr; /**< Текущее чтение. */
 };
 
 } // namespace electroclean

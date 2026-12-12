@@ -4,6 +4,8 @@ set(ELECTROCLEAN_PLATFORM_SOURCES)
 
 if(WIN32)
     list(APPEND ELECTROCLEAN_PLATFORM_SOURCES
+        windows/appxcatalog.h
+        windows/appxcatalog.cpp
         windows/windowsbackend.h
         windows/windowsbackend.cpp
         windows/uninstallkeyreader.h
@@ -34,3 +36,7 @@ target_link_libraries(electroclean_platform
     PUBLIC
         ElectroClean::core
         Qt6::Core)
+
+if(WIN32)
+    target_link_libraries(electroclean_platform PRIVATE Qt6::Gui windowsapp shell32 user32)
+endif()

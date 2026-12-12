@@ -8,6 +8,7 @@
 #include "mainwindow.h"
 
 #include "aboutdialog.h"
+#include "programactions.h"
 #include "programfilterproxy.h"
 #include "programlistloader.h"
 #include "programlistmodel.h"
@@ -26,7 +27,12 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMenuBar>
+#include <QProgressBar>
+#include <QSet>
+#include <QStyle>
+#include <QtConcurrentRun>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -61,6 +67,7 @@ MainWindow::MainWindow(QWidget *parent, IPlatformBackend *backend)
     setObjectName(QStringLiteral("mainWindow"));
     setWindowTitle(QApplication::applicationName());
 
+    m_loader = new ProgramListLoader(m_backend.data(), this);
     buildUi();
 
     const QSettings settings;
@@ -68,13 +75,22 @@ MainWindow::MainWindow(QWidget *parent, IPlatformBackend *backend)
     if (geometry.isEmpty() || !restoreGeometry(geometry))
         resize(1080, 680);
 
-    m_loader = new ProgramListLoader(m_backend.data(), this);
-    // Соединение через указатель на метод молча не срабатывает: у сигнала и
-    // слота параметр — список из другого пространства имён, и метатип не
-    // сопоставляется. Лямбда связывает их напрямую.
-    connect(m_loader, &ProgramListLoader::loaded, this,
-            [this](const QList<InstalledProgram> &programs) { showPrograms(programs); });
-    m_loader->load();
+    connect(m_loader, &ProgramListLoader::loaded, this, &MainWindow::showPrograms);
+    connect(m_loader, &ProgramListLoader::cancelled, this, [this] {
+        m_pages->setCurrentWidget(m_programTable);
+        m_progress->hide();
+        m_refresh->setEnabled(true);
+        statusBar()->showMessage(tr("Чтение отменено"));
+    });
+    refreshPrograms();
+}
+
+MainWindow::~MainWindow()
+{
+    if (m_icons)
+        m_icons->cancel();
+    /** QObject удалил бы дочерний загрузчик уже после освобождения m_backend. */
+    delete m_loader;
 }
 
 void MainWindow::buildUi()
@@ -90,6 +106,11 @@ void MainWindow::buildUi()
 
     auto *programMenu = menuBar()->addMenu(tr("Программа"));
     programMenu->setObjectName(QStringLiteral("menuProgram"));
+    m_refresh = programMenu->addAction(tr("Обновить список"));
+    m_refresh->setObjectName(QStringLiteral("actionRefresh"));
+    m_refresh->setShortcut(QKeySequence(Qt::Key_F5));
+    connect(m_refresh, &QAction::triggered, this, &MainWindow::refreshPrograms);
+    programMenu->addSeparator();
     programMenu->addAction(aboutAction);
     programMenu->addSeparator();
     programMenu->addAction(quitAction);
@@ -113,15 +134,15 @@ void MainWindow::buildUi()
     m_programTable->setAlternatingRowColors(true);
     m_programTable->setShowGrid(false);
     m_programTable->verticalHeader()->setVisible(false);
-    m_programTable->horizontalHeader()->setStretchLastSection(true);
-    m_programTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
-    m_programTable->sortByColumn(static_cast<int>(ProgramColumn::Name), Qt::AscendingOrder);
+    m_programTable->setIconSize(QSize(20, 20));
+    m_programModel->setDefaultIcons(style()->standardIcon(QStyle::SP_ComputerIcon),
+                                    style()->standardIcon(QStyle::SP_DialogApplyButton));
+    configureColumns();
+    new ProgramActions(m_programTable, m_filterProxy, m_programModel, m_backend.data());
 
     connect(m_searchField, &QLineEdit::textChanged, m_filterProxy,
             &ProgramFilterProxy::setFilterText);
-    connect(m_filterProxy, &QSortFilterProxyModel::modelReset, this, [this] {
-        statusBar()->showMessage(tr("Показано: %1").arg(m_filterProxy->rowCount()));
-    });
+    connect(m_searchField, &QLineEdit::textChanged, this, &MainWindow::updateCount);
 
     auto *loadingLabel = new QLabel(tr("Чтение списка установленных программ..."));
     loadingLabel->setObjectName(QStringLiteral("loadingLabel"));
@@ -174,20 +195,153 @@ void MainWindow::buildUi()
     layout->addWidget(groupBar);
     setCentralWidget(central);
 
+    m_progress = new QWidget(statusBar());
+    auto *progressLayout = new QHBoxLayout(m_progress);
+    progressLayout->setContentsMargins(0, 0, 0, 0);
+    auto *busy = new QProgressBar(m_progress);
+    busy->setRange(0, 0);
+    auto *cancel = new QPushButton(tr("Отмена"), m_progress);
+    cancel->setObjectName(QStringLiteral("cancelLoading"));
+    connect(cancel, &QPushButton::clicked, m_loader, &ProgramListLoader::cancel);
+    progressLayout->addWidget(busy);
+    progressLayout->addWidget(cancel);
+    statusBar()->addPermanentWidget(m_progress);
+}
+
+void MainWindow::configureColumns()
+{
+    auto *header = m_programTable->horizontalHeader();
+    header->setSectionsMovable(true);
+    header->setSectionResizeMode(QHeaderView::Interactive);
+    m_programTable->sortByColumn(static_cast<int>(ProgramColumn::Name), Qt::AscendingOrder);
+    header->resizeSection(static_cast<int>(ProgramColumn::Name), 260);
+    header->resizeSection(static_cast<int>(ProgramColumn::Publisher), 170);
+    header->resizeSection(static_cast<int>(ProgramColumn::InstallLocation), 230);
+    const auto state = QSettings().value(QStringLiteral("mainWindow/programHeader")).toByteArray();
+    if (!state.isEmpty() && header->restoreState(state)) {
+        header->showSection(static_cast<int>(ProgramColumn::Name));
+        m_programTable->sortByColumn(header->sortIndicatorSection(), header->sortIndicatorOrder());
+    }
+    auto *menu = menuBar()->addMenu(tr("Столбцы"));
+    for (int column = 0; column < header->count(); ++column) {
+        auto *action =
+            menu->addAction(m_programModel->headerData(column, Qt::Horizontal).toString());
+        action->setObjectName(QStringLiteral("column%1").arg(column));
+        action->setCheckable(true);
+        action->setChecked(!header->isSectionHidden(column));
+        action->setEnabled(column != static_cast<int>(ProgramColumn::Name));
+        connect(action, &QAction::toggled, header,
+                [header, column](bool visible) { header->setSectionHidden(column, !visible); });
+    }
+    header->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(header, &QHeaderView::customContextMenuRequested, menu,
+            [header, menu](const QPoint &point) {
+                menu->popup(header->viewport()->mapToGlobal(point));
+            });
+}
+
+void MainWindow::refreshPrograms()
+{
+    m_refresh->setEnabled(false);
+    m_progress->show();
     statusBar()->showMessage(tr("Чтение списка..."));
+    m_loader->load();
+}
+
+void MainWindow::updateCount()
+{
+    if (!m_refresh->isEnabled())
+        return;
+    QString message = tr("Показано: %1").arg(m_filterProxy->rowCount());
+    if (!m_loader->warning().isEmpty())
+        message +=
+            tr(". Не удалось прочитать часть пакетов Microsoft Store: %1").arg(m_loader->warning());
+    statusBar()->showMessage(message);
 }
 
 void MainWindow::applyGroup(ProgramGroup group)
 {
     m_filterProxy->setGroup(group);
-    statusBar()->showMessage(tr("Показано: %1").arg(m_filterProxy->rowCount()));
+    updateCount();
 }
 
 void MainWindow::showPrograms(const QList<InstalledProgram> &programs)
 {
+    /** В разных ветках Uninstall нередко встречаются одноимённые ключи. */
+    const auto identity = [](const InstalledProgram &program) -> QString {
+        if (!program.registryPath.isEmpty())
+            return program.registryPath;
+        if (program.identifier.isEmpty())
+            return {};
+        return program.source + QLatin1Char(':') + program.identifier;
+    };
+    auto *selection = m_programTable->selectionModel();
+    QSet<QString> selected;
+    QString current;
+    const auto rows = selection->selectedRows();
+    for (const auto &row : rows) {
+        const auto program = m_programModel->programAt(m_filterProxy->mapToSource(row).row());
+        if (!program)
+            continue;
+        const QString key = identity(*program);
+        if (!key.isEmpty())
+            selected.insert(key);
+        if (row.row() == selection->currentIndex().row())
+            current = key;
+    }
     m_programModel->setPrograms(programs);
     m_pages->setCurrentWidget(m_programTable);
-    statusBar()->showMessage(tr("Показано: %1").arg(m_filterProxy->rowCount()));
+    QItemSelection restored;
+    QModelIndex active;
+    for (int row = 0; !selected.isEmpty() && row < m_programModel->rowCount(); ++row) {
+        const auto key = identity(programs.at(row));
+        if (!selected.contains(key))
+            continue;
+        const auto index = m_filterProxy->mapFromSource(m_programModel->index(row, 0));
+        if (!index.isValid())
+            continue;
+        restored.select(index, index);
+        if (!active.isValid() || key == current)
+            active = index;
+    }
+    selection->select(restored, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    if (active.isValid()) {
+        selection->setCurrentIndex(active, QItemSelectionModel::NoUpdate);
+        m_programTable->scrollTo(active);
+    }
+    m_progress->hide();
+    m_refresh->setEnabled(true);
+    updateCount();
+    loadIcons(programs);
+}
+
+void MainWindow::loadIcons(const QList<InstalledProgram> &programs)
+{
+#ifdef Q_OS_WIN
+    if (m_icons) {
+        m_icons->cancel();
+        delete m_icons;
+    }
+    using RowImage = QPair<int, QImage>;
+    m_icons = new QFutureWatcher<RowImage>(this);
+    connect(m_icons, &QFutureWatcherBase::resultReadyAt, this, [this](int index) {
+        const auto result = m_icons->resultAt(index);
+        m_programModel->setProgramIcon(result.first, QIcon(QPixmap::fromImage(result.second)));
+    });
+    /** Задача владеет снимком записей и не обращается к окну. */
+    m_icons->setFuture(QtConcurrent::run([programs](QPromise<RowImage> &promise) {
+        for (int row = 0; row < programs.size() && !promise.isCanceled(); ++row) {
+            const auto &path = programs.at(row).iconPath;
+            if (path.isEmpty())
+                continue;
+            const auto image = readWindowsIcon(path);
+            if (!image.isNull())
+                promise.addResult(RowImage{row, image});
+        }
+    }));
+#else
+    Q_UNUSED(programs)
+#endif
 }
 
 void MainWindow::showAbout()
@@ -200,6 +354,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
 {
     QSettings settings;
     settings.setValue(QStringLiteral("mainWindow/geometry"), saveGeometry());
+    settings.setValue(QStringLiteral("mainWindow/programHeader"),
+                      m_programTable->horizontalHeader()->saveState());
     QMainWindow::closeEvent(event);
 }
 

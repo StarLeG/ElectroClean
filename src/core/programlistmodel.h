@@ -13,13 +13,15 @@
 #include <optional>
 
 #include <QAbstractTableModel>
+#include <QHash>
+#include <QVariant>
 
 namespace electroclean {
 
 /**
  * @brief Столбцы таблицы программ.
  *
- * Порядок значений совпадает с порядком столбцов на экране.
+ * Значения задают логические номера. Пользователь может переставить столбцы на экране.
  */
 enum class ProgramColumn
 {
@@ -66,6 +68,20 @@ public:
      */
     std::optional<InstalledProgram> programAt(int row) const;
 
+    /**
+     * @brief Обновляет значок одной записи после фоновой загрузки.
+     * @param[in] row Строка исходной модели.
+     * @param[in] icon Значок для Qt::DecorationRole.
+     */
+    void setProgramIcon(int row, const QVariant &icon);
+
+    /**
+     * @brief Задаёт значки для записей без изображения и отслеженных установок.
+     * @param[in] fallback Значок программы по умолчанию.
+     * @param[in] tracked Значок отслеженной установки.
+     */
+    void setDefaultIcons(const QVariant &fallback, const QVariant &tracked);
+
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
@@ -73,6 +89,9 @@ public:
                         int role = Qt::DisplayRole) const override;
 
 private:
+    QHash<int, QVariant> m_icons;
+    QVariant m_fallbackIcon;
+    QVariant m_trackedIcon;
     QList<InstalledProgram> m_programs; /**< Записи списка в исходном порядке. */
 };
 

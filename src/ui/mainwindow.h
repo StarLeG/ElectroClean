@@ -10,6 +10,8 @@
 
 #include "platforminterfaces.h"
 
+#include <QFutureWatcher>
+#include <QImage>
 #include <QMainWindow>
 #include <QScopedPointer>
 
@@ -45,6 +47,9 @@ public:
      */
     explicit MainWindow(QWidget *parent = nullptr, IPlatformBackend *backend = nullptr);
 
+    /** @brief Останавливает фоновое чтение до уничтожения источника. */
+    ~MainWindow() override;
+
 private slots:
     /** @brief Открывает окно «О программе». */
     void showAbout();
@@ -72,6 +77,21 @@ private:
      */
     void applyGroup(ProgramGroup group);
 
+    /** @brief Восстанавливает столбцы и добавляет меню заголовка. */
+    void configureColumns();
+    /** @brief Запускает повторное чтение с возможностью отмены. */
+    void refreshPrograms();
+    /** @brief Показывает число видимых записей и предупреждение источника. */
+    void updateCount();
+    /**
+     * @brief Асинхронно заполняет значки, не задерживая показ списка.
+     * @param[in] programs Записи в порядке исходной модели.
+     */
+    void loadIcons(const QList<InstalledProgram> &programs);
+
+    QAction *m_refresh = nullptr;
+    QWidget *m_progress = nullptr;
+    QFutureWatcher<QPair<int, QImage>> *m_icons = nullptr;
     QLineEdit *m_searchField = nullptr;          /**< Строка поиска. */
     QTableView *m_programTable = nullptr;        /**< Таблица программ. */
     QStackedWidget *m_pages = nullptr;           /**< Загрузка либо таблица. */

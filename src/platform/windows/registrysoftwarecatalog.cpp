@@ -35,15 +35,18 @@ const UninstallHive hives[] = {
 /**
  * @brief Читает программы из одной ветки Uninstall.
  * @param[in] hive Описание ветки.
+ * @param[in] cancelled Запрос завершить обход.
  * @return Найденные в ветке программы.
  */
-QList<InstalledProgram> programsInHive(const UninstallHive &hive)
+QList<InstalledProgram> programsInHive(const UninstallHive &hive, const std::atomic_bool &cancelled)
 {
     QList<InstalledProgram> found;
 
     QSettings registry(QString::fromLatin1(hive.path), QSettings::NativeFormat);
     const QStringList keyNames = registry.childGroups();
     for (const QString &keyName : keyNames) {
+        if (cancelled)
+            break;
         registry.beginGroup(keyName);
 
         QMap<QString, QString> values;
@@ -53,9 +56,11 @@ QList<InstalledProgram> programsInHive(const UninstallHive &hive)
 
         registry.endGroup();
 
-        if (auto program =
-                programFromUninstallValues(keyName, values, QString::fromLatin1(hive.architecture)))
+        if (auto program = programFromUninstallValues(keyName, values,
+                                                      QString::fromLatin1(hive.architecture))) {
+            program->registryPath = QString::fromLatin1(hive.path) + QLatin1Char('\\') + keyName;
             found.append(*program);
+        }
     }
 
     return found;
@@ -63,12 +68,28 @@ QList<InstalledProgram> programsInHive(const UninstallHive &hive)
 
 } // namespace
 
-QList<InstalledProgram> RegistrySoftwareCatalog::programs() const
+QList<InstalledProgram> RegistrySoftwareCatalog::programs(const std::atomic_bool &cancelled) const
 {
     QList<InstalledProgram> all;
-    for (const UninstallHive &hive : hives)
-        all.append(programsInHive(hive));
+    for (const UninstallHive &hive : hives) {
+        if (cancelled)
+            break;
+        all.append(programsInHive(hive, cancelled));
+    }
     return all;
+}
+
+bool RegistrySoftwareCatalog::isProgramKey(const QString &path)
+{
+    const auto separator = path.lastIndexOf(QLatin1Char('\\'));
+    if (separator <= 0 || separator == path.size() - 1 || path.contains(QLatin1Char('/')) ||
+        path.contains(QChar::Null))
+        return false;
+    for (const auto &hive : hives) {
+        if (path.left(separator) == QLatin1String(hive.path))
+            return true;
+    }
+    return false;
 }
 
 } // namespace electroclean
