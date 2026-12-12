@@ -29,6 +29,18 @@ target_link_libraries(tst_programlist
         Qt6::Core
         Qt6::Test)
 
+# Тест проверяет разбор записей реестра Windows на фиктивных данных, поэтому
+# заголовок нужен и при сборке под Linux, где каталог windows в пути не входит.
+if(NOT WIN32)
+    target_include_directories(tst_programlist
+        PRIVATE
+            ${CMAKE_SOURCE_DIR}/src/platform/windows
+            ${CMAKE_SOURCE_DIR}/src/core)
+    target_sources(tst_programlist
+        PRIVATE
+            ${CMAKE_SOURCE_DIR}/src/platform/windows/uninstallkeyreader.cpp)
+endif()
+
 add_test(NAME programlist COMMAND tst_programlist)
 
 qt_add_executable(tst_mainwindow
