@@ -68,7 +68,7 @@ jobs:
           cache: true
           setup-python: false
 
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: c-cpp
           build-mode: manual
@@ -79,4 +79,4 @@ jobs:
           cmake --preset linux-gcc
           cmake --build --preset linux-gcc --parallel
 
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
