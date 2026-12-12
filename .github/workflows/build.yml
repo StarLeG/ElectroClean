@@ -78,11 +78,20 @@ jobs:
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libdbus-1-3 \
             libfontconfig1
 
+      - name: Python для установки Qt
+        # aqtinstall, которым ставится Qt, не работает на самом новом Python,
+        # а раннер без явной версии берёт именно его.
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
         with:
           version: ${{ matrix.qt }}
-          archives: qtbase qttools qtsvg
+          # qtdeclarative нужен не проекту, а lrelease: в Qt 6.12 он собран
+          # с зависимостью от libQt6Qml и без этого модуля не запускается.
+          archives: qtbase qttools qtdeclarative qtsvg
           cache: true
 
       - name: Конфигурация
@@ -108,11 +117,16 @@ jobs:
           sudo apt-get install -y ninja-build libgl1-mesa-dev libegl1 \
             libxkbcommon-x11-0 libdbus-1-3 libfontconfig1
 
+      - name: Python для установки Qt
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
         with:
           version: 6.12.*
-          archives: qtbase qttools qtsvg
+          archives: qtbase qttools qtdeclarative qtsvg
           cache: true
 
       - name: Конфигурация
@@ -141,11 +155,16 @@ jobs:
           sudo apt-get install -y ninja-build clang clang-tidy \
             libgl1-mesa-dev libxkbcommon-x11-0
 
+      - name: Python для установки Qt
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
         with:
           version: 6.12.*
-          archives: qtbase qttools qtsvg
+          archives: qtbase qttools qtdeclarative qtsvg
           cache: true
 
       # Сборка нужна заранее: clang-tidy читает сгенерированные moc-файлы.
@@ -173,11 +192,16 @@ jobs:
           sudo apt-get install -y ninja-build lcov libgl1-mesa-dev \
             libxkbcommon-x11-0 libegl1 libdbus-1-3
 
+      - name: Python для установки Qt
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
         with:
           version: 6.12.*
-          archives: qtbase qttools qtsvg
+          archives: qtbase qttools qtdeclarative qtsvg
           cache: true
 
       - name: Сборка и тесты
