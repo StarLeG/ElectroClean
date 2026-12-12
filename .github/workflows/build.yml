@@ -113,6 +113,7 @@ jobs:
           # с зависимостью от libQt6Qml и без этого модуля не запускается.
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
+          setup-python: false
 
       - name: Конфигурация
         run: cmake --preset ${{ matrix.preset }}
@@ -170,6 +171,7 @@ jobs:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
+          setup-python: false
 
       - name: Конфигурация
         run: cmake --preset linux-asan
@@ -230,6 +232,7 @@ jobs:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
+          setup-python: false
 
       # Сборка нужна заранее: clang-tidy читает сгенерированные moc-файлы.
       - name: Сборка
@@ -289,6 +292,7 @@ jobs:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
+          setup-python: false
 
       - name: Сборка и тесты
         run: |
@@ -303,7 +307,7 @@ jobs:
           sudo apt-get install -y cpanminus
           sudo cpanm --notest Capture::Tiny DateTime
           git clone --depth 1 --branch v2.3.1 https://github.com/linux-test-project/lcov.git "$RUNNER_TEMP/lcov"
-          sudo make -C "$RUNNER_TEMP/lcov" install
+          sudo make -C "$RUNNER_TEMP/lcov" install SHELL=/bin/bash
           lcov --capture --directory build/linux-coverage --output-file coverage.info --ignore-errors mismatch,inconsistent
           lcov --remove coverage.info '/usr/*' '*/Qt/*' '*/tests/*' '*_autogen/*' --output-file coverage.info --ignore-errors unused
           lcov --list coverage.info

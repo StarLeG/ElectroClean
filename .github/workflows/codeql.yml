@@ -58,6 +58,7 @@ jobs:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
+          setup-python: false
 
       - uses: github/codeql-action/init@v3
         with:
