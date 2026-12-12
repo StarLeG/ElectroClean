@@ -2,17 +2,18 @@
 
 /**
  * @file windowsbackend.cpp
- * @brief Заготовка реализации доступа к списку программ Windows.
+ * @brief Доступ к списку установленных программ Windows.
  */
 
 #include "windowsbackend.h"
+
+#include "registrysoftwarecatalog.h"
 
 namespace electroclean {
 
 QList<InstalledProgram> WindowsBackend::installedPrograms() const
 {
-    // Чтение ключей Uninstall и Appx-пакетов добавляется на этапе списка программ.
-    return {};
+    return RegistrySoftwareCatalog().programs();
 }
 
 } // namespace electroclean

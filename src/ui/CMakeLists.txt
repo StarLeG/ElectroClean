@@ -5,6 +5,8 @@ qt_add_library(electroclean_ui STATIC
     mainwindow.cpp
     aboutdialog.h
     aboutdialog.cpp
+    programlistloader.h
+    programlistloader.cpp
     actionlogger.h
     actionlogger.cpp)
 
@@ -17,10 +19,12 @@ target_include_directories(electroclean_ui
 target_link_libraries(electroclean_ui
     PUBLIC
         ElectroClean::core
+        ElectroClean::platform
         Qt6::Core
         Qt6::Gui
         Qt6::Widgets
-        Qt6::Network)
+        Qt6::Network
+        Qt6::Concurrent)
 
 target_compile_definitions(electroclean_ui
     PRIVATE
@@ -37,5 +41,4 @@ set_target_properties(electroclean PROPERTIES
 
 target_link_libraries(electroclean
     PRIVATE
-        ElectroClean::ui
-        ElectroClean::platform)
+        ElectroClean::ui)

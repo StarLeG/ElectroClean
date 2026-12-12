@@ -3,7 +3,11 @@
 qt_add_library(electroclean_core STATIC
     projectinfo.h
     projectinfo.cpp
-    platforminterfaces.h)
+    platforminterfaces.h
+    programlistmodel.h
+    programlistmodel.cpp
+    programfilterproxy.h
+    programfilterproxy.cpp)
 
 add_library(ElectroClean::core ALIAS electroclean_core)
 

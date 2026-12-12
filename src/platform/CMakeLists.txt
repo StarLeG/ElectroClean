@@ -5,7 +5,11 @@ set(ELECTROCLEAN_PLATFORM_SOURCES)
 if(WIN32)
     list(APPEND ELECTROCLEAN_PLATFORM_SOURCES
         windows/windowsbackend.h
-        windows/windowsbackend.cpp)
+        windows/windowsbackend.cpp
+        windows/uninstallkeyreader.h
+        windows/uninstallkeyreader.cpp
+        windows/registrysoftwarecatalog.h
+        windows/registrysoftwarecatalog.cpp)
 elseif(UNIX)
     list(APPEND ELECTROCLEAN_PLATFORM_SOURCES
         linux/linuxbackend.h
@@ -22,7 +26,9 @@ set_target_properties(electroclean_platform PROPERTIES
 
 target_include_directories(electroclean_platform
     PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR})
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        $<$<BOOL:${WIN32}>:${CMAKE_CURRENT_SOURCE_DIR}/windows>
+        $<$<BOOL:${UNIX}>:${CMAKE_CURRENT_SOURCE_DIR}/linux>)
 
 target_link_libraries(electroclean_platform
     PUBLIC

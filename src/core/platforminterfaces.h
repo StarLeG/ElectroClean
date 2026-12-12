@@ -13,10 +13,27 @@
 #ifndef ELECTROCLEAN_CORE_PLATFORMINTERFACES_H
 #define ELECTROCLEAN_CORE_PLATFORMINTERFACES_H
 
+#include <QDate>
 #include <QList>
 #include <QString>
 
 namespace electroclean {
+
+/**
+ * @brief Группа, к которой относится запись в списке программ.
+ *
+ * Переключатель групп внизу окна показывает по одной такой группе за раз.
+ * Названия групп общие для платформ: на Windows «системные» — это компоненты и
+ * обновления, на Linux — системные пакеты.
+ */
+enum class ProgramGroup
+{
+    Applications,    /**< Обычные установленные приложения. */
+    System,          /**< Компоненты, обновления, среды выполнения и драйверы. */
+    Hidden,          /**< Записи без команды удаления, которые не являются компонентами. */
+    Store,           /**< Пакеты магазинов: Microsoft Store, Flatpak, Snap. */
+    Libraries        /**< Разделяемые библиотеки; осмысленно на Linux. */
+};
 
 /**
  * @brief Запись об установленной программе.
@@ -26,15 +43,17 @@ namespace electroclean {
  */
 struct InstalledProgram
 {
+    QString identifier;       /**< Устойчивый идентификатор внутри источника. */
     QString name;             /**< Отображаемое имя. */
     QString publisher;        /**< Издатель. */
     QString version;          /**< Версия. */
     QString installLocation;  /**< Каталог установки. */
     QString uninstallString;  /**< Команда штатного удаления. */
     qint64 sizeBytes = 0;     /**< Оценочный размер, байт; 0 — неизвестен. */
-    QString installDate;      /**< Дата установки в виде, данном источником. */
+    QDate installDate;        /**< Дата установки; невалидна, если источник её не дал. */
     QString architecture;     /**< Разрядность, например "x64". */
     QString source;           /**< Откуда взята запись: реестр, пакетный менеджер. */
+    ProgramGroup group = ProgramGroup::Applications; /**< Группа в списке. */
     bool isSystemComponent = false; /**< Системный компонент, а не приложение. */
     bool isTracked = false;   /**< Установка отслежена монитором установки. */
 };
