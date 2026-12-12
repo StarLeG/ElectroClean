@@ -308,7 +308,7 @@ jobs:
           sudo cpanm --notest Capture::Tiny DateTime
           git clone --depth 1 --branch v2.3.1 https://github.com/linux-test-project/lcov.git "$RUNNER_TEMP/lcov"
           sudo make -C "$RUNNER_TEMP/lcov" install SHELL=/bin/bash
-          lcov --capture --directory build/linux-coverage --output-file coverage.info --ignore-errors mismatch,inconsistent
+          lcov --capture --directory build/linux-coverage --output-file coverage.info --ignore-errors mismatch,inconsistent,gcov,unsupported
           lcov --remove coverage.info '/usr/*' '*/Qt/*' '*/tests/*' '*_autogen/*' --output-file coverage.info --ignore-errors unused
           lcov --list coverage.info
 
