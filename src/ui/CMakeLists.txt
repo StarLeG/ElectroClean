@@ -26,11 +26,6 @@ target_link_libraries(electroclean_ui
         Qt6::Network
         Qt6::Concurrent)
 
-target_compile_definitions(electroclean_ui
-    PRIVATE
-        QT_NO_CAST_FROM_ASCII
-        QT_NO_CAST_TO_ASCII)
-
 qt_add_executable(electroclean
     main.cpp)
 

@@ -89,7 +89,7 @@ build\windows-msvc\tst_projectinfo.exe
 
 Опасные операции (удаление) — только через слой с dry-run и интеграционными тестами в песочнице: временный каталог и тестовая ветка реестра `HKCU\Software\ElectroCleanTest`.
 
-CI (GitHub Actions, `.github/workflows/build.yml`): сборка и тесты на `windows-latest` и `ubuntu-latest`, Qt ставится через `jurplel/install-qt-action`. Релизная сборка по тегу `vX.Y.Z` ещё не настроена: установщик, portable ZIP, AppImage и контрольные суммы SHA-256 — впереди.
+CI (GitHub Actions, `.github/workflows/build.yml`): форматирование clang-format, затем матрица сборок — Windows/MSVC и Linux/GCC на Qt 6.12, Linux/Clang, Linux/GCC на минимальной Qt 6.5, — плюс отдельные задания ASan+UBSan, clang-tidy и покрытия (lcov, выгрузка в Codecov без падения при недоступности). Анализ CodeQL — в `.github/workflows/codeql.yml`, обновление версий actions — через `.github/dependabot.yml`. Предупреждения компилятора в CI считаются ошибками (`CMAKE_COMPILE_WARNING_AS_ERROR`, включается переменной `CI`). Релизная сборка по тегу ещё не настроена: установщик, portable ZIP, AppImage и контрольные суммы SHA-256 — впереди.
 
 ## Версионирование
 

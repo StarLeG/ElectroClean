@@ -1,0 +1,46 @@
+name: codeql
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Раз в неделю: базы уязвимостей пополняются независимо от коммитов.
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Анализ C++
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Системные библиотеки
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-x11-0
+
+      - name: Установить Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.12.*
+          archives: qtbase qttools qtsvg
+          cache: true
+
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: c-cpp
+          build-mode: manual
+
+      # CodeQL наблюдает за этой сборкой и извлекает из неё факты для анализа.
+      - name: Сборка
+        run: |
+          cmake --preset linux-gcc
+          cmake --build --preset linux-gcc --parallel
+
+      - uses: github/codeql-action/analyze@v3

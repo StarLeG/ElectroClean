@@ -25,8 +25,3 @@ target_include_directories(electroclean_core
 target_link_libraries(electroclean_core
     PUBLIC
         Qt6::Core)
-
-target_compile_definitions(electroclean_core
-    PRIVATE
-        QT_NO_CAST_FROM_ASCII
-        QT_NO_CAST_TO_ASCII)

@@ -17,11 +17,6 @@ target_link_libraries(tst_projectinfo
         Qt6::Widgets
         Qt6::Test)
 
-target_compile_definitions(tst_projectinfo
-    PRIVATE
-        QT_NO_CAST_FROM_ASCII
-        QT_NO_CAST_TO_ASCII)
-
 add_test(NAME projectinfo COMMAND tst_projectinfo)
 
 qt_add_executable(tst_programlist
@@ -33,11 +28,6 @@ target_link_libraries(tst_programlist
         ElectroClean::platform
         Qt6::Core
         Qt6::Test)
-
-target_compile_definitions(tst_programlist
-    PRIVATE
-        QT_NO_CAST_FROM_ASCII
-        QT_NO_CAST_TO_ASCII)
 
 add_test(NAME programlist COMMAND tst_programlist)
 
@@ -52,10 +42,5 @@ target_link_libraries(tst_mainwindow
         Qt6::Gui
         Qt6::Widgets
         Qt6::Test)
-
-target_compile_definitions(tst_mainwindow
-    PRIVATE
-        QT_NO_CAST_FROM_ASCII
-        QT_NO_CAST_TO_ASCII)
 
 add_test(NAME mainwindow COMMAND tst_mainwindow)

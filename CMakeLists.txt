@@ -36,10 +36,23 @@ qt_standard_project_setup(
 set(CMAKE_AUTORCC OFF)
 
 if(MSVC)
-    add_compile_options(/W4 /utf-8)
+    add_compile_options(/W4 /permissive- /utf-8)
 else()
-    add_compile_options(-Wall -Wextra -Wpedantic)
+    add_compile_options(-Wall -Wextra -Wpedantic -Wshadow -Wconversion)
 endif()
+
+# В CI предупреждение роняет сборку. Локально остаётся предупреждением, чтобы
+# не мешать незаконченной правке.
+if(DEFINED ENV{CI})
+    set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
+endif()
+
+add_compile_definitions(
+    QT_DISABLE_DEPRECATED_UP_TO=0x060500
+    QT_NO_CAST_FROM_ASCII
+    QT_NO_CAST_TO_ASCII
+    QT_NO_FOREACH
+    QT_USE_QSTRINGBUILDER)
 
 # Общие сведения о проекте, доступные всем целям через include.
 set(ELECTROCLEAN_PROJECT_INFO_HEADER

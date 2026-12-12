@@ -25,3 +25,13 @@ cmake --build --preset windows-msvc --target update_translations
 ```
 
 При обычной сборке цель `release_translations` компилирует их в `.qm` и встраивает в программу под префиксом ресурса `/i18n`.
+
+## Пресеты
+
+Помимо `windows-msvc` и `linux-gcc` есть пресеты, которыми пользуется CI:
+
+- `linux-clang` — сборка Clang с `compile_commands.json` для clang-tidy.
+- `linux-asan` — отладочная сборка GCC с AddressSanitizer и UndefinedBehaviorSanitizer.
+- `linux-coverage` — сборка с инструментацией gcov для отчёта о покрытии.
+
+Все три наследуют общий скрытый пресет `linux-base`. На Windows они не предлагаются: санитайзеры и gcov здесь не используются.

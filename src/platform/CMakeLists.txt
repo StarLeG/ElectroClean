@@ -34,8 +34,3 @@ target_link_libraries(electroclean_platform
     PUBLIC
         ElectroClean::core
         Qt6::Core)
-
-target_compile_definitions(electroclean_platform
-    PRIVATE
-        QT_NO_CAST_FROM_ASCII
-        QT_NO_CAST_TO_ASCII)

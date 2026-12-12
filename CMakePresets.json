@@ -26,20 +26,63 @@
             }
         },
         {
-            "name": "linux-gcc",
-            "displayName": "Linux (GCC, Ninja)",
-            "description": "Сборка под Linux компилятором GCC через Ninja.",
+            "name": "linux-base",
+            "displayName": "Linux (Ninja), базовый",
+            "description": "Общие настройки сборок под Linux. Сам не используется: от него наследуют конкретные пресеты.",
+            "hidden": true,
             "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/linux-gcc",
+            "binaryDir": "${sourceDir}/build/${presetName}",
             "condition": {
                 "type": "equals",
                 "lhs": "${hostSystemName}",
                 "rhs": "Linux"
             },
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
                 "ELECTROCLEAN_BUILD_TESTS": "ON",
                 "ELECTROCLEAN_BUILD_CLI": "ON"
+            }
+        },
+        {
+            "name": "linux-gcc",
+            "displayName": "Linux (GCC, Ninja)",
+            "description": "Сборка под Linux компилятором GCC через Ninja.",
+            "inherits": "linux-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
+            "name": "linux-clang",
+            "displayName": "Linux (Clang, Ninja)",
+            "description": "Сборка под Linux компилятором Clang. Нужна для clang-tidy: он читает compile_commands.json.",
+            "inherits": "linux-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            }
+        },
+        {
+            "name": "linux-asan",
+            "displayName": "Linux (GCC, ASan + UBSan)",
+            "description": "Отладочная сборка с AddressSanitizer и UndefinedBehaviorSanitizer.",
+            "inherits": "linux-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined"
+            }
+        },
+        {
+            "name": "linux-coverage",
+            "displayName": "Linux (GCC, покрытие)",
+            "description": "Отладочная сборка с инструментацией gcov для отчёта о покрытии.",
+            "inherits": "linux-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_FLAGS": "--coverage -O0",
+                "CMAKE_EXE_LINKER_FLAGS": "--coverage"
             }
         }
     ],
@@ -50,12 +93,19 @@
         },
         {
             "name": "linux-gcc",
-            "configurePreset": "linux-gcc",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
-            }
+            "configurePreset": "linux-gcc"
+        },
+        {
+            "name": "linux-clang",
+            "configurePreset": "linux-clang"
+        },
+        {
+            "name": "linux-asan",
+            "configurePreset": "linux-asan"
+        },
+        {
+            "name": "linux-coverage",
+            "configurePreset": "linux-coverage"
         }
     ],
     "testPresets": [
@@ -71,11 +121,27 @@
             "configurePreset": "linux-gcc",
             "output": {
                 "outputOnFailure": true
-            },
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
+            }
+        },
+        {
+            "name": "linux-clang",
+            "configurePreset": "linux-clang",
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "linux-asan",
+            "configurePreset": "linux-asan",
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "linux-coverage",
+            "configurePreset": "linux-coverage",
+            "output": {
+                "outputOnFailure": true
             }
         }
     ]

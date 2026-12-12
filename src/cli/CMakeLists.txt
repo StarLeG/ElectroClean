@@ -10,8 +10,3 @@ target_link_libraries(electroclean-cli
     PRIVATE
         ElectroClean::core
         Qt6::Core)
-
-target_compile_definitions(electroclean-cli
-    PRIVATE
-        QT_NO_CAST_FROM_ASCII
-        QT_NO_CAST_TO_ASCII)
