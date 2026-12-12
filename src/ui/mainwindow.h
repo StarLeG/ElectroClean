@@ -72,13 +72,13 @@ private:
      */
     void applyGroup(ProgramGroup group);
 
-    QLineEdit *m_searchField = nullptr;       /**< Строка поиска. */
-    QTableView *m_programTable = nullptr;     /**< Таблица программ. */
-    QStackedWidget *m_pages = nullptr;        /**< Загрузка либо таблица. */
-    ProgramListModel *m_programModel = nullptr; /**< Данные списка. */
+    QLineEdit *m_searchField = nullptr;          /**< Строка поиска. */
+    QTableView *m_programTable = nullptr;        /**< Таблица программ. */
+    QStackedWidget *m_pages = nullptr;           /**< Загрузка либо таблица. */
+    ProgramListModel *m_programModel = nullptr;  /**< Данные списка. */
     ProgramFilterProxy *m_filterProxy = nullptr; /**< Фильтр по тексту и группе. */
-    ProgramListLoader *m_loader = nullptr;    /**< Фоновое чтение списка. */
-    QScopedPointer<IPlatformBackend> m_backend; /**< Источник списка, во владении окна. */
+    ProgramListLoader *m_loader = nullptr;       /**< Фоновое чтение списка. */
+    QScopedPointer<IPlatformBackend> m_backend;  /**< Источник списка, во владении окна. */
 
     friend class MainWindowTest; /**< Тест проверяет список, фильтр и группы. */
 };

@@ -27,10 +27,7 @@ QString formatSize(qint64 sizeBytes)
 
 } // namespace
 
-ProgramListModel::ProgramListModel(QObject *parent)
-    : QAbstractTableModel(parent)
-{
-}
+ProgramListModel::ProgramListModel(QObject *parent) : QAbstractTableModel(parent) {}
 
 void ProgramListModel::setPrograms(const QList<InstalledProgram> &programs)
 {
@@ -50,7 +47,9 @@ int ProgramListModel::rowCount(const QModelIndex &parent) const
 {
     if (parent.isValid())
         return 0;
-    return m_programs.size();
+    // size() возвращает qsizetype, а модель Qt ждёт int. Список программ в этот
+    // предел укладывается, но сужение нужно сделать явным.
+    return static_cast<int>(m_programs.size());
 }
 
 int ProgramListModel::columnCount(const QModelIndex &parent) const
@@ -97,7 +96,7 @@ QVariant ProgramListModel::data(const QModelIndex &index, int role) const
         return formatSize(program.sizeBytes);
     case ProgramColumn::InstallDate:
         return program.installDate.isValid() ? program.installDate.toString(Qt::ISODate)
-                                              : QString();
+                                             : QString();
     case ProgramColumn::InstallLocation:
         return program.installLocation;
     case ProgramColumn::Architecture:

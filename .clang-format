@@ -1,5 +1,8 @@
-# Стиль оформления ElectroClean: базовый стиль Qt с отступом в 4 пробела.
-BasedOnStyle: Qt
+# Стиль оформления ElectroClean.
+# База LLVM, а не Qt: значение BasedOnStyle: Qt понимает только clang-format
+# из собственной сборки Qt, обычные версии его не знают и отказываются читать
+# файл. Отличия стиля Qt от LLVM заданы ниже явно.
+BasedOnStyle: LLVM
 Language: Cpp
 Standard: c++17
 
@@ -7,8 +10,8 @@ IndentWidth: 4
 TabWidth: 4
 UseTab: Never
 ColumnLimit: 100
-
 AccessModifierOffset: -4
+
 BreakBeforeBraces: Custom
 BraceWrapping:
   AfterClass: true
@@ -21,7 +24,7 @@ BraceWrapping:
   BeforeElse: false
 
 PointerAlignment: Right
-ReferenceAlignment: Right
+ReferenceAlignment: Pointer
 AlignAfterOpenBracket: Align
 AlwaysBreakTemplateDeclarations: Yes
 AllowShortFunctionsOnASingleLine: Inline

@@ -44,6 +44,15 @@ public:
      */
     void setGroup(ProgramGroup group);
 
+private:
+    /**
+     * @brief Пересчитывает видимые строки после смены условия фильтра.
+     *
+     * Вызов зависит от версии Qt: новые версии требуют пару beginFilterChange и
+     * endFilterChange, а Qt 6.5 знает только invalidateFilter.
+     */
+    void invalidateRows();
+
 protected:
     /**
      * @brief Решает, показывать ли строку.
@@ -64,7 +73,7 @@ protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 
 private:
-    QString m_filterText; /**< Текст фильтра в нижнем регистре. */
+    QString m_filterText;                              /**< Текст фильтра в нижнем регистре. */
     ProgramGroup m_group = ProgramGroup::Applications; /**< Показываемая группа. */
 };
 

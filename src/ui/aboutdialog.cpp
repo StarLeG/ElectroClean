@@ -56,8 +56,7 @@ QLabel *wrappingLabel(const QString &text)
 
 } // namespace
 
-AboutDialog::AboutDialog(QWidget *parent)
-    : QDialog(parent)
+AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent)
 {
     setObjectName(QStringLiteral("aboutDialog"));
     setWindowTitle(tr("О программе"));
@@ -76,15 +75,14 @@ void AboutDialog::buildUi()
     // --- О программе -------------------------------------------------------
     auto *aboutPage = new QWidget;
     auto *aboutLayout = new QVBoxLayout(aboutPage);
-    auto *titleLabel = new QLabel(
-        QStringLiteral("<h2>%1</h2>").arg(info.applicationName));
+    auto *titleLabel = new QLabel(QStringLiteral("<h2>%1</h2>").arg(info.applicationName));
     titleLabel->setObjectName(QStringLiteral("aboutTitleLabel"));
     aboutLayout->addWidget(titleLabel);
     aboutLayout->addWidget(wrappingLabel(tr("Версия %1").arg(info.version)));
     aboutLayout->addWidget(wrappingLabel(info.description));
-    aboutLayout->addWidget(wrappingLabel(
-        tr("Программа бесплатна, в том числе для коммерческого использования. "
-           "Все функции открыты, телеметрия и аналитика отсутствуют.")));
+    aboutLayout->addWidget(
+        wrappingLabel(tr("Программа бесплатна, в том числе для коммерческого использования. "
+                         "Все функции открыты, телеметрия и аналитика отсутствуют.")));
     aboutLayout->addWidget(linkLabel(info.homepageUrl, tr("Репозиторий проекта")));
     aboutLayout->addStretch();
     tabs->addTab(aboutPage, tr("О программе"));
@@ -97,47 +95,49 @@ void AboutDialog::buildUi()
 
     // Описание автора и год начала ещё не заданы — показываем пометку, а не
     // придуманный текст.
-    authorForm->addRow(tr("О себе"),
-        wrappingLabel(info.authorAbout.isEmpty()
-                          ? tr("Описание будет добавлено позже.")
-                          : info.authorAbout));
+    authorForm->addRow(tr("О себе"), wrappingLabel(info.authorAbout.isEmpty()
+                                                       ? tr("Описание будет добавлено позже.")
+                                                       : info.authorAbout));
 
-    authorForm->addRow(tr("Почта"), linkLabel(
-        QStringLiteral("mailto:%1").arg(info.email), info.email));
-    authorForm->addRow(tr("Telegram"), linkLabel(
-        QStringLiteral("https://t.me/ElectroManBY"), info.telegram));
+    authorForm->addRow(tr("Почта"),
+                       linkLabel(QStringLiteral("mailto:%1").arg(info.email), info.email));
+    authorForm->addRow(tr("Telegram"),
+                       linkLabel(QStringLiteral("https://t.me/ElectroManBY"), info.telegram));
 
     auto *sitesBox = new QGroupBox(tr("Сайты"));
+    // Компоновка принадлежит группе: конструктор с родителем передаёт владение,
+    // а clang-tidy этого не отслеживает и предупреждает на строке, где группа
+    // уходит в форму.
     auto *sitesLayout = new QVBoxLayout(sitesBox);
     for (const QString &site : info.authorSites)
         sitesLayout->addWidget(linkLabel(site));
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks)
     authorForm->addRow(sitesBox);
 
-    authorForm->addRow(tr("Обратная связь"), linkLabel(info.issuesUrl,
-        tr("Сообщить о проблеме")));
+    authorForm->addRow(tr("Обратная связь"), linkLabel(info.issuesUrl, tr("Сообщить о проблеме")));
     tabs->addTab(authorPage, tr("Разработчик"));
 
     // --- Лицензия -----------------------------------------------------------
     auto *licensePage = new QWidget;
     auto *licenseLayout = new QVBoxLayout(licensePage);
-    licenseLayout->addWidget(wrappingLabel(
-        tr("Программа распространяется под лицензией GNU GPL версии 3 или новее "
-           "(GPL-3.0-or-later).")));
-    licenseLayout->addWidget(wrappingLabel(
-        tr("Qt используется под лицензией LGPLv3 и поставляется в виде динамических "
-           "библиотек. Тексты лицензий Qt входят в поставку, в каталог licenses.")));
-    licenseLayout->addWidget(wrappingLabel(
-        tr("Товарные знаки CrystalIDEA и Uninstall Tool принадлежат их владельцам. "
-           "Этот проект их не использует и с ними не связан.")));
+    licenseLayout->addWidget(
+        wrappingLabel(tr("Программа распространяется под лицензией GNU GPL версии 3 или новее "
+                         "(GPL-3.0-or-later).")));
+    licenseLayout->addWidget(
+        wrappingLabel(tr("Qt используется под лицензией LGPLv3 и поставляется в виде динамических "
+                         "библиотек. Тексты лицензий Qt входят в поставку, в каталог licenses.")));
+    licenseLayout->addWidget(
+        wrappingLabel(tr("Товарные знаки CrystalIDEA и Uninstall Tool принадлежат их владельцам. "
+                         "Этот проект их не использует и с ними не связан.")));
     licenseLayout->addStretch();
     tabs->addTab(licensePage, tr("Лицензия"));
 
     // --- Поддержать ----------------------------------------------------------
     auto *supportPage = new QWidget;
     auto *supportLayout = new QVBoxLayout(supportPage);
-    supportLayout->addWidget(wrappingLabel(
-        tr("Программа бесплатна и останется такой. Если она сэкономила вам время — "
-           "можно поддержать разработку. Платить не обязательно.")));
+    supportLayout->addWidget(
+        wrappingLabel(tr("Программа бесплатна и останется такой. Если она сэкономила вам время — "
+                         "можно поддержать разработку. Платить не обязательно.")));
 
     auto *yooMoneyBox = new QGroupBox(tr("ЮMoney"));
     auto *yooMoneyLayout = new QVBoxLayout(yooMoneyBox);
@@ -169,8 +169,8 @@ void AboutDialog::buildUi()
 
     auto *sberBox = new QGroupBox(tr("Клиентам Сбер Банка, в том числе из РФ"));
     auto *sberLayout = new QVBoxLayout(sberBox);
-    sberLayout->addWidget(wrappingLabel(
-        tr("Перевод по номеру телефона: %1").arg(support.sberPhone)));
+    sberLayout->addWidget(
+        wrappingLabel(tr("Перевод по номеру телефона: %1").arg(support.sberPhone)));
     auto *copyPhone = new QPushButton(tr("Копировать номер"));
     copyPhone->setObjectName(QStringLiteral("copyPhoneButton"));
     connect(copyPhone, &QPushButton::clicked, this,
@@ -179,22 +179,22 @@ void AboutDialog::buildUi()
     sberLayout->addWidget(wrappingLabel(support.sberRecipientNote));
     supportLayout->addWidget(sberBox);
 
-    supportLayout->addWidget(wrappingLabel(
-        tr("Также помогает: сообщения об ошибках, протоколы и логи, переводы "
-           "интерфейса, рассказ коллегам.")));
-    supportLayout->addWidget(wrappingLabel(
-        tr("Реквизиты всегда сверяйте с официальной страницей проекта.")));
+    supportLayout->addWidget(
+        wrappingLabel(tr("Также помогает: сообщения об ошибках, протоколы и логи, переводы "
+                         "интерфейса, рассказ коллегам.")));
+    supportLayout->addWidget(
+        wrappingLabel(tr("Реквизиты всегда сверяйте с официальной страницей проекта.")));
     supportLayout->addStretch();
     tabs->addTab(supportPage, tr("Поддержать"));
 
     // --- Qt ------------------------------------------------------------------
     auto *qtPage = new QWidget;
     auto *qtLayout = new QVBoxLayout(qtPage);
-    qtLayout->addWidget(wrappingLabel(
-        tr("Программа построена на Qt %1, который распространяется под лицензией "
-           "LGPLv3.").arg(QStringLiteral(QT_VERSION_STR))));
-    qtLayout->addWidget(linkLabel(QStringLiteral("https://download.qt.io"),
-        tr("Исходный код Qt")));
+    qtLayout->addWidget(
+        wrappingLabel(tr("Программа построена на Qt %1, который распространяется под лицензией "
+                         "LGPLv3.")
+                          .arg(QStringLiteral(QT_VERSION_STR))));
+    qtLayout->addWidget(linkLabel(QStringLiteral("https://download.qt.io"), tr("Исходный код Qt")));
     auto *aboutQtButton = new QPushButton(tr("О Qt"));
     aboutQtButton->setObjectName(QStringLiteral("aboutQtButton"));
     connect(aboutQtButton, &QPushButton::clicked, qApp, &QApplication::aboutQt);

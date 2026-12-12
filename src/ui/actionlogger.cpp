@@ -106,9 +106,10 @@ QString ActionLogger::beginAction(const QString &source, const QJsonObject &deta
     // В очередь, чтобы выполниться после слота, обработавшего событие: базовый
     // снимок ещё хранит прежние значения, а виджеты — уже новые, и разница
     // «до/после» получается чистой.
-    QMetaObject::invokeMethod(this, [this, correlation] {
-        captureParamChanges(QStringLiteral("after-action"), correlation);
-    }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(
+        this,
+        [this, correlation] { captureParamChanges(QStringLiteral("after-action"), correlation); },
+        Qt::QueuedConnection);
 
     return correlation;
 }
@@ -153,9 +154,8 @@ QString ActionLogger::describe(QObject *object)
     const QString name = object->objectName();
     const QString className = QString::fromLatin1(object->metaObject()->className());
 
-    QString description = name.isEmpty()
-        ? className
-        : name + QStringLiteral(" (") + className + QStringLiteral(")");
+    QString description =
+        name.isEmpty() ? className : name + QStringLiteral(" (") + className + QStringLiteral(")");
     if (const auto *button = qobject_cast<QAbstractButton *>(object)) {
         const QString text = button->text();
         if (!text.isEmpty())
@@ -188,8 +188,8 @@ void ActionLogger::logApiResponse(const QString &requestId, int status, qint64 e
     write(QStringLiteral("api"), QStringLiteral("response"), fields, correlationId);
 }
 
-void ActionLogger::traceReply(QNetworkReply *reply, const QString &method,
-                              const QString &urlPath, const QString &correlationId)
+void ActionLogger::traceReply(QNetworkReply *reply, const QString &method, const QString &urlPath,
+                              const QString &correlationId)
 {
     if (!reply)
         return;
@@ -198,10 +198,9 @@ void ActionLogger::traceReply(QNetworkReply *reply, const QString &method,
     auto *timer = new QElapsedTimer;
     timer->start();
 
-    QObject::connect(reply, &QNetworkReply::finished, this,
-        [this, reply, requestId, correlationId, timer] {
-            const int status =
-                reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    QObject::connect(
+        reply, &QNetworkReply::finished, this, [this, reply, requestId, correlationId, timer] {
+            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             logApiResponse(requestId, status, timer->elapsed(), correlationId);
             // Ответ часто обновляет показания на экране — фиксируем, что изменилось.
             captureParamChanges(QStringLiteral("after-response"), correlationId);
@@ -219,10 +218,9 @@ void ActionLogger::logEntity(const QString &event, const QJsonObject &data,
 QJsonObject ActionLogger::redact(QJsonObject object)
 {
     static const QStringList sensitive = {
-        QStringLiteral("password"), QStringLiteral("passwd"), QStringLiteral("token"),
-        QStringLiteral("secret"), QStringLiteral("authorization"),
-        QStringLiteral("apikey"), QStringLiteral("api_key"),
-        QStringLiteral("cookie"), QStringLiteral("session")};
+        QStringLiteral("password"), QStringLiteral("passwd"),        QStringLiteral("token"),
+        QStringLiteral("secret"),   QStringLiteral("authorization"), QStringLiteral("apikey"),
+        QStringLiteral("api_key"),  QStringLiteral("cookie"),        QStringLiteral("session")};
 
     const QStringList keys = object.keys();
     for (const QString &key : keys) {
@@ -260,8 +258,8 @@ void ActionLogger::snapshotWindow(QWidget *window)
 
     QJsonObject fields;
     fields[QStringLiteral("window")] = window->objectName().isEmpty()
-        ? QString::fromLatin1(window->metaObject()->className())
-        : window->objectName();
+                                           ? QString::fromLatin1(window->metaObject()->className())
+                                           : window->objectName();
     fields[QStringLiteral("count")] = params.size();
     fields[QStringLiteral("params")] = params;
     write(QStringLiteral("params"), QStringLiteral("snapshot"), fields, currentCorrelationId());
@@ -299,8 +297,8 @@ void ActionLogger::captureParamChanges(const QString &reason, const QString &cor
     QJsonObject fields;
     fields[QStringLiteral("reason")] = reason;
     fields[QStringLiteral("window")] = window->objectName().isEmpty()
-        ? QString::fromLatin1(window->metaObject()->className())
-        : window->objectName();
+                                           ? QString::fromLatin1(window->metaObject()->className())
+                                           : window->objectName();
     fields[QStringLiteral("changes")] = changes;
     write(QStringLiteral("params"), QStringLiteral("change"), fields, correlationId);
 }
@@ -334,14 +332,13 @@ QHash<QString, QString> ActionLogger::scanParams(QWidget *window) const
 
         const QString path = widgetPath(widget);
         const QString lower = path.toLower();
-        if (lower.contains(QStringLiteral("password")) || lower.contains(QStringLiteral("passwd"))
-            || lower.contains(QStringLiteral("token")) || lower.contains(QStringLiteral("secret"))
-            || lower.contains(QStringLiteral("apikey")) || lower.contains(QStringLiteral("api_key")))
+        if (lower.contains(QStringLiteral("password")) ||
+            lower.contains(QStringLiteral("passwd")) || lower.contains(QStringLiteral("token")) ||
+            lower.contains(QStringLiteral("secret")) || lower.contains(QStringLiteral("apikey")) ||
+            lower.contains(QStringLiteral("api_key")))
             continue;
 
-        result.insert(path, value.length() > 200
-                                ? value.left(200) + QStringLiteral("…")
-                                : value);
+        result.insert(path, value.length() > 200 ? value.left(200) + QStringLiteral("…") : value);
     }
     return result;
 }

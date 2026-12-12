@@ -28,11 +28,11 @@ namespace electroclean {
  */
 enum class ProgramGroup
 {
-    Applications,    /**< Обычные установленные приложения. */
-    System,          /**< Компоненты, обновления, среды выполнения и драйверы. */
-    Hidden,          /**< Записи без команды удаления, которые не являются компонентами. */
-    Store,           /**< Пакеты магазинов: Microsoft Store, Flatpak, Snap. */
-    Libraries        /**< Разделяемые библиотеки; осмысленно на Linux. */
+    Applications, /**< Обычные установленные приложения. */
+    System,       /**< Компоненты, обновления, среды выполнения и драйверы. */
+    Hidden,       /**< Записи без команды удаления, которые не являются компонентами. */
+    Store,        /**< Пакеты магазинов: Microsoft Store, Flatpak, Snap. */
+    Libraries     /**< Разделяемые библиотеки; осмысленно на Linux. */
 };
 
 /**
@@ -43,19 +43,19 @@ enum class ProgramGroup
  */
 struct InstalledProgram
 {
-    QString identifier;       /**< Устойчивый идентификатор внутри источника. */
-    QString name;             /**< Отображаемое имя. */
-    QString publisher;        /**< Издатель. */
-    QString version;          /**< Версия. */
-    QString installLocation;  /**< Каталог установки. */
-    QString uninstallString;  /**< Команда штатного удаления. */
-    qint64 sizeBytes = 0;     /**< Оценочный размер, байт; 0 — неизвестен. */
-    QDate installDate;        /**< Дата установки; невалидна, если источник её не дал. */
-    QString architecture;     /**< Разрядность, например "x64". */
-    QString source;           /**< Откуда взята запись: реестр, пакетный менеджер. */
+    QString identifier;      /**< Устойчивый идентификатор внутри источника. */
+    QString name;            /**< Отображаемое имя. */
+    QString publisher;       /**< Издатель. */
+    QString version;         /**< Версия. */
+    QString installLocation; /**< Каталог установки. */
+    QString uninstallString; /**< Команда штатного удаления. */
+    qint64 sizeBytes = 0;    /**< Оценочный размер, байт; 0 — неизвестен. */
+    QDate installDate;       /**< Дата установки; невалидна, если источник её не дал. */
+    QString architecture;    /**< Разрядность, например "x64". */
+    QString source;          /**< Откуда взята запись: реестр, пакетный менеджер. */
     ProgramGroup group = ProgramGroup::Applications; /**< Группа в списке. */
-    bool isSystemComponent = false; /**< Системный компонент, а не приложение. */
-    bool isTracked = false;   /**< Установка отслежена монитором установки. */
+    bool isSystemComponent = false;                  /**< Системный компонент, а не приложение. */
+    bool isTracked = false; /**< Установка отслежена монитором установки. */
 };
 
 /**
@@ -81,9 +81,9 @@ public:
  */
 struct StartupEntry
 {
-    QString name;      /**< Имя записи. */
-    QString command;   /**< Запускаемая команда с аргументами. */
-    QString location;  /**< Где хранится: ключ реестра, каталог, юнит systemd. */
+    QString name;          /**< Имя записи. */
+    QString command;       /**< Запускаемая команда с аргументами. */
+    QString location;      /**< Где хранится: ключ реестра, каталог, юнит systemd. */
     bool isEnabled = true; /**< Включена ли запись. */
 };
 
@@ -138,9 +138,9 @@ enum class MatchConfidence
  */
 struct Leftover
 {
-    QString path;                 /**< Путь к файлу, каталогу или ветке реестра. */
+    QString path; /**< Путь к файлу, каталогу или ветке реестра. */
     MatchConfidence confidence = MatchConfidence::Low; /**< Уверенность сопоставления. */
-    QString reason;               /**< Почему остаток сочтён принадлежащим программе. */
+    QString reason; /**< Почему остаток сочтён принадлежащим программе. */
 };
 
 /**

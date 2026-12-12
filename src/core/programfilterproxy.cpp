@@ -11,8 +11,7 @@
 
 namespace electroclean {
 
-ProgramFilterProxy::ProgramFilterProxy(QObject *parent)
-    : QSortFilterProxyModel(parent)
+ProgramFilterProxy::ProgramFilterProxy(QObject *parent) : QSortFilterProxyModel(parent)
 {
     setDynamicSortFilter(true);
     setSortRole(Qt::UserRole);
@@ -23,18 +22,28 @@ void ProgramFilterProxy::setFilterText(const QString &text)
     const QString folded = text.trimmed().toLower();
     if (folded == m_filterText)
         return;
-    beginFilterChange();
     m_filterText = folded;
-    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+    invalidateRows();
 }
 
 void ProgramFilterProxy::setGroup(ProgramGroup group)
 {
     if (group == m_group)
         return;
-    beginFilterChange();
     m_group = group;
+    invalidateRows();
+}
+
+void ProgramFilterProxy::invalidateRows()
+{
+    // beginFilterChange заменил invalidateFilter в Qt 6.10, а в 6.9 был
+    // добавлен как новый. На Qt 6.5 его нет, поэтому там остаётся прежний вызов.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
     endFilterChange(QSortFilterProxyModel::Direction::Rows);
+#else
+    invalidateFilter();
+#endif
 }
 
 bool ProgramFilterProxy::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
@@ -54,8 +63,7 @@ bool ProgramFilterProxy::filterAcceptsRow(int sourceRow, const QModelIndex &sour
     const auto contains = [this](const QString &field) {
         return field.toLower().contains(m_filterText);
     };
-    return contains(program->name) || contains(program->publisher)
-        || contains(program->version);
+    return contains(program->name) || contains(program->publisher) || contains(program->version);
 }
 
 bool ProgramFilterProxy::lessThan(const QModelIndex &left, const QModelIndex &right) const
@@ -65,8 +73,8 @@ bool ProgramFilterProxy::lessThan(const QModelIndex &left, const QModelIndex &ri
 
     // Столбцы без сырого значения сортируются по видимому тексту.
     if (!leftValue.isValid() || !rightValue.isValid()) {
-        return sourceModel()->data(left, Qt::DisplayRole).toString()
-            < sourceModel()->data(right, Qt::DisplayRole).toString();
+        return sourceModel()->data(left, Qt::DisplayRole).toString() <
+               sourceModel()->data(right, Qt::DisplayRole).toString();
     }
 
     // QVariant сам оператора «меньше» не определяет, поэтому сравниваются

@@ -56,8 +56,7 @@ IPlatformBackend *createBackend()
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent, IPlatformBackend *backend)
-    : QMainWindow(parent)
-    , m_backend(backend ? backend : createBackend())
+    : QMainWindow(parent), m_backend(backend ? backend : createBackend())
 {
     setObjectName(QStringLiteral("mainWindow"));
     setWindowTitle(QApplication::applicationName());
@@ -118,7 +117,8 @@ void MainWindow::buildUi()
     m_programTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     m_programTable->sortByColumn(static_cast<int>(ProgramColumn::Name), Qt::AscendingOrder);
 
-    connect(m_searchField, &QLineEdit::textChanged, m_filterProxy, &ProgramFilterProxy::setFilterText);
+    connect(m_searchField, &QLineEdit::textChanged, m_filterProxy,
+            &ProgramFilterProxy::setFilterText);
     connect(m_filterProxy, &QSortFilterProxyModel::modelReset, this, [this] {
         statusBar()->showMessage(tr("Показано: %1").arg(m_filterProxy->rowCount()));
     });
@@ -157,10 +157,11 @@ void MainWindow::buildUi()
         button->setObjectName(QString::fromLatin1(groupButton.objectName));
         groupSelector->addButton(button);
         groupLayout->addWidget(button);
-        connect(button, &QRadioButton::toggled, this, [this, group = groupButton.group](bool checked) {
-            if (checked)
-                applyGroup(group);
-        });
+        connect(button, &QRadioButton::toggled, this,
+                [this, group = groupButton.group](bool checked) {
+                    if (checked)
+                        applyGroup(group);
+                });
     }
     groupLayout->addStretch();
     if (QAbstractButton *first = groupSelector->buttons().value(0))

@@ -29,9 +29,7 @@ void installTranslator()
 {
     QSettings settings;
     const QString configured = settings.value(QStringLiteral("language")).toString();
-    const QString language = configured.isEmpty()
-        ? QLocale::system().name().left(2)
-        : configured;
+    const QString language = configured.isEmpty() ? QLocale::system().name().left(2) : configured;
 
     if (language == QStringLiteral("ru"))
         return;
@@ -67,7 +65,7 @@ int main(int argc, char *argv[])
     if (QFile::exists(portableFlag)) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
-            QApplication::applicationDirPath());
+                           QApplication::applicationDirPath());
     }
 
     installTranslator();
@@ -78,7 +76,7 @@ int main(int argc, char *argv[])
     // В обычном запуске его нет, из интерфейса он не вызывается.
     QCommandLineParser parser;
     QCommandLineOption aboutOption(QStringLiteral("about"),
-        QStringLiteral("Открыть окно «О программе» и выйти."));
+                                   QStringLiteral("Открыть окно «О программе» и выйти."));
     aboutOption.setFlags(QCommandLineOption::HiddenFromHelp);
     parser.addOption(aboutOption);
     parser.parse(QApplication::arguments());
