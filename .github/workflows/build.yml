@@ -96,7 +96,9 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Command python).Source | Split-Path
-          Copy-Item "$dir\python.exe" "$dir\python3.exe" -Force
+          # PowerShell раскрывает python3.exe обратно в python.exe, поэтому
+          # копирование его средствами превращается в копирование файла в себя.
+          [System.IO.File]::Copy("$dir\python.exe", "$dir\python3.exe", $true)
           echo "pythonLocation=$dir" >> $env:GITHUB_ENV
 
       - name: Интерпретатор для установки Qt (Linux)
@@ -173,7 +175,9 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Command python).Source | Split-Path
-          Copy-Item "$dir\python.exe" "$dir\python3.exe" -Force
+          # PowerShell раскрывает python3.exe обратно в python.exe, поэтому
+          # копирование его средствами превращается в копирование файла в себя.
+          [System.IO.File]::Copy("$dir\python.exe", "$dir\python3.exe", $true)
           echo "pythonLocation=$dir" >> $env:GITHUB_ENV
 
       - name: Интерпретатор для установки Qt (Linux)
@@ -251,7 +255,9 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Command python).Source | Split-Path
-          Copy-Item "$dir\python.exe" "$dir\python3.exe" -Force
+          # PowerShell раскрывает python3.exe обратно в python.exe, поэтому
+          # копирование его средствами превращается в копирование файла в себя.
+          [System.IO.File]::Copy("$dir\python.exe", "$dir\python3.exe", $true)
           echo "pythonLocation=$dir" >> $env:GITHUB_ENV
 
       - name: Интерпретатор для установки Qt (Linux)
@@ -328,7 +334,9 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Command python).Source | Split-Path
-          Copy-Item "$dir\python.exe" "$dir\python3.exe" -Force
+          # PowerShell раскрывает python3.exe обратно в python.exe, поэтому
+          # копирование его средствами превращается в копирование файла в себя.
+          [System.IO.File]::Copy("$dir\python.exe", "$dir\python3.exe", $true)
           echo "pythonLocation=$dir" >> $env:GITHUB_ENV
 
       - name: Интерпретатор для установки Qt (Linux)
