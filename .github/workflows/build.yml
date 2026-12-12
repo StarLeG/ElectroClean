@@ -87,6 +87,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Убрать заглушку Python из PATH
+        shell: bash
+        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
+
       - name: Библиотеки ICU для инструментов Qt
         if: runner.os == 'Linux'
         run: |
@@ -113,7 +117,6 @@ jobs:
           # с зависимостью от libQt6Qml и без этого модуля не запускается.
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
-          setup-python: false
 
       - name: Конфигурация
         run: cmake --preset ${{ matrix.preset }}
@@ -147,6 +150,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Убрать заглушку Python из PATH
+        shell: bash
+        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
+
       - name: Библиотеки ICU для инструментов Qt
         if: runner.os == 'Linux'
         run: |
@@ -171,7 +178,6 @@ jobs:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
-          setup-python: false
 
       - name: Конфигурация
         run: cmake --preset linux-asan
@@ -208,6 +214,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Убрать заглушку Python из PATH
+        shell: bash
+        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
+
       - name: Библиотеки ICU для инструментов Qt
         if: runner.os == 'Linux'
         run: |
@@ -232,7 +242,6 @@ jobs:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
-          setup-python: false
 
       # Сборка нужна заранее: clang-tidy читает сгенерированные moc-файлы.
       - name: Сборка
@@ -268,6 +277,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Убрать заглушку Python из PATH
+        shell: bash
+        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
+
       - name: Библиотеки ICU для инструментов Qt
         if: runner.os == 'Linux'
         run: |
@@ -292,7 +305,6 @@ jobs:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
-          setup-python: false
 
       - name: Сборка и тесты
         run: |
@@ -309,7 +321,7 @@ jobs:
           git clone --depth 1 --branch v2.3.1 https://github.com/linux-test-project/lcov.git "$RUNNER_TEMP/lcov"
           sudo make -C "$RUNNER_TEMP/lcov" install SHELL=/bin/bash
           lcov --capture --directory build/linux-coverage --output-file coverage.info --ignore-errors mismatch,inconsistent,gcov,unsupported
-          lcov --remove coverage.info '/usr/*' '*/Qt/*' '*/tests/*' '*_autogen/*' --output-file coverage.info --ignore-errors unused
+          lcov --remove coverage.info '/usr/*' '*/Qt/*' '*/tests/*' '*_autogen/*' --output-file coverage.info --ignore-errors unused,inconsistent
           lcov --list coverage.info
 
       - name: Загрузить в Codecov

@@ -52,13 +52,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Убрать заглушку Python из PATH
+        shell: bash
+        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
+
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
         with:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
-          setup-python: false
 
       - uses: github/codeql-action/init@v3
         with:
