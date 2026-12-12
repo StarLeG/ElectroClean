@@ -54,6 +54,9 @@ jobs:
             os: windows-latest
             preset: windows-msvc
             qt: "6.12.0"
+            # В Qt 6.11+ репозиторий Windows разделён по компиляторам.
+            # В aqtinstall 3.3.0 ещё нет поддержки пути qt6_6120_msvc2022_64.
+            aqtsource: git+https://github.com/miurahr/aqtinstall.git@8e4ea786f8a4f9dc578516738a137dec80a0362c
           - name: Linux / GCC / Qt 6.12
             os: ubuntu-latest
             preset: linux-gcc
@@ -81,35 +84,9 @@ jobs:
             libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
 
       - name: Python для установки Qt
-        # aqtinstall, которым ставится Qt, не работает на самом новом Python,
-        # а раннер без явной версии берёт именно его.
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Убрать заглушку Python из PATH
-        shell: bash
-        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
-
-      - name: Интерпретатор для установки Qt (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $dir = (Get-Command python).Source | Split-Path
-          # Установка Qt ищет интерпретатор командой python3, а в Windows её нет.
-          # Файл python3.exe создать нельзя: имя раскрывается в python.exe и
-          # оказывается занято. Поэтому в начало PATH ставится каталог с
-          # командным файлом python3.cmd, который запускает python.exe.
-          $shim = Join-Path $env:RUNNER_TEMP "python-shim"
-          New-Item -ItemType Directory -Force $shim | Out-Null
-          Set-Content "$shim\python3.cmd" "@`"%~dp0python.exe`" %*"
-          echo "$shim" >> $env:GITHUB_PATH
-          echo "pythonLocation=$dir" >> $env:GITHUB_ENV
-
-      - name: Интерпретатор для установки Qt (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: echo "pythonLocation=$(dirname "$(command -v python)")" >> "$GITHUB_ENV"
 
       - name: Библиотеки ICU для инструментов Qt
         if: runner.os == 'Linux'
@@ -133,14 +110,22 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: ${{ matrix.qt }}
+          aqtsource: ${{ matrix.aqtsource }}
           # qtdeclarative нужен не проекту, а lrelease: в Qt 6.12 он собран
           # с зависимостью от libQt6Qml и без этого модуля не запускается.
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
           setup-python: false
 
+      - name: Подготовить окружение MSVC для Ninja
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+
       - name: Конфигурация
-        run: cmake --preset ${{ matrix.preset }}
+        # На раннере Qt установлен не в локальном каталоге из windows-msvc.
+        run: cmake --preset ${{ matrix.preset }} "-DCMAKE_PREFIX_PATH=${{ env.QT_ROOT_DIR }}"
 
       - name: Сборка
         run: cmake --build --preset ${{ matrix.preset }} --parallel
