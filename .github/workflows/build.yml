@@ -298,9 +298,15 @@ jobs:
           cmake --build --preset linux-clang --parallel
 
       - name: Анализ
+        # Только исходники, для которых CMake задал параметры компиляции на Linux.
+        # Включает и общий с Windows разборщик реестра, собираемый для тестов.
+        shell: bash
         run: |
-          git ls-files 'src/*.cpp' \
-            | xargs -P "$(nproc)" -n 4 clang-tidy -p build/linux-clang --warnings-as-errors='*'
+          jq -ej --arg src "$GITHUB_WORKSPACE/src/" '
+            [.[].file | select(startswith($src) and endswith(".cpp"))]
+            | unique[] + "\u0000"
+          ' build/linux-clang/compile_commands.json \
+            | xargs -0 -r -P "$(nproc)" -n 4 clang-tidy -p build/linux-clang --warnings-as-errors='*'
 
   coverage:
     name: Покрытие (lcov)

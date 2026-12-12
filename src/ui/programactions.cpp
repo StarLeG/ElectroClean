@@ -251,7 +251,8 @@ void ProgramActions::showProperties()
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     auto *body = new QWidget(scroll);
-    auto *form = new QFormLayout(body);
+    auto *form = new QFormLayout;
+    body->setLayout(form);
     scroll->setWidget(body);
     const auto fields = details(program);
     for (const auto &field : fields) {

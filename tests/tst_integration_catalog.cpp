@@ -11,6 +11,7 @@
 
 #include <QAction>
 #include <QDialog>
+#include <QFormLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
@@ -109,7 +110,13 @@ private slots:
         auto *dialog = window.findChild<QDialog *>(QStringLiteral("programProperties"));
         QVERIFY(dialog);
         QCOMPARE(dialog->windowTitle(), QStringLiteral("Свойства: Alpha"));
+        auto *form = dialog->findChild<QFormLayout *>();
+        QVERIFY(form);
+        QVERIFY(form->parentWidget());
+        QCOMPARE(form->parentWidget()->layout(), form);
+        QSignalSpy destroyedForm(form, &QObject::destroyed);
         dialog->close();
+        QTRY_COMPARE(destroyedForm.count(), 1);
         table->selectAll();
         QVERIFY(!properties->isEnabled());
         window.findChild<QRadioButton *>(QStringLiteral("groupStore"))->click();

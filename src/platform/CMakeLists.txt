@@ -39,4 +39,9 @@ target_link_libraries(electroclean_platform
 
 if(WIN32)
     target_link_libraries(electroclean_platform PRIVATE Qt6::Gui windowsapp shell32 user32)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        # В режиме C++17 заголовкам C++/WinRT нужен стандартный <coroutine>
+        # вместо устаревшего <experimental/coroutine> (MSVC STL1011).
+        set_property(SOURCE windows/appxcatalog.cpp APPEND PROPERTY COMPILE_OPTIONS /await:strict)
+    endif()
 endif()
