@@ -79,12 +79,6 @@ jobs:
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
             libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
             libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
-          # ICU: Qt 6.12 собран с версией 73, Qt 6.5 — с 56. Эти пакеты есть не
-          # в каждом выпуске Ubuntu, поэтому ставятся по одному и без прерывания
-          # всего шага, если конкретного выпуска нет.
-          for icu in libicu74 libicu73 libicu70 libicu56; do
-            sudo apt-get install -y "$icu" || echo "нет пакета $icu"
-          done
 
       - name: Python для установки Qt
         # aqtinstall, которым ставится Qt, не работает на самом новом Python,
@@ -92,6 +86,23 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Библиотеки ICU для инструментов Qt
+        run: |
+          sudo apt-get install -y g++ make python3
+          tmp=$(mktemp -d)
+          for spec in "73.2:73_2" "56.2:56_2"; do
+            ver=${spec%%:*}
+            tag=${spec##*:}
+            curl -fsSL -L -o "$tmp/icu.tgz" \
+              "https://github.com/unicode-org/icu/releases/download/release-${ver//./-}/icu4c-${tag}-src.tgz"
+            tar -xzf "$tmp/icu.tgz" -C "$tmp"
+            src=$(find "$tmp" -type d -name source -path "*icu*")
+            ( cd "$src" && ./configure --prefix=/usr/local --disable-tests --disable-samples && make -j"$(nproc)" && sudo make install )
+            rm -rf "$tmp"/icu
+          done
+          sudo ldconfig
+          rm -rf "$tmp"
 
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
@@ -128,17 +139,28 @@ jobs:
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
             libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
             libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
-          # ICU: Qt 6.12 собран с версией 73, Qt 6.5 — с 56. Эти пакеты есть не
-          # в каждом выпуске Ubuntu, поэтому ставятся по одному и без прерывания
-          # всего шага, если конкретного выпуска нет.
-          for icu in libicu74 libicu73 libicu70 libicu56; do
-            sudo apt-get install -y "$icu" || echo "нет пакета $icu"
-          done
 
       - name: Python для установки Qt
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Библиотеки ICU для инструментов Qt
+        run: |
+          sudo apt-get install -y g++ make python3
+          tmp=$(mktemp -d)
+          for spec in "73.2:73_2" "56.2:56_2"; do
+            ver=${spec%%:*}
+            tag=${spec##*:}
+            curl -fsSL -L -o "$tmp/icu.tgz" \
+              "https://github.com/unicode-org/icu/releases/download/release-${ver//./-}/icu4c-${tag}-src.tgz"
+            tar -xzf "$tmp/icu.tgz" -C "$tmp"
+            src=$(find "$tmp" -type d -name source -path "*icu*")
+            ( cd "$src" && ./configure --prefix=/usr/local --disable-tests --disable-samples && make -j"$(nproc)" && sudo make install )
+            rm -rf "$tmp"/icu
+          done
+          sudo ldconfig
+          rm -rf "$tmp"
 
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
@@ -176,17 +198,28 @@ jobs:
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
             libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
             libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
-          # ICU: Qt 6.12 собран с версией 73, Qt 6.5 — с 56. Эти пакеты есть не
-          # в каждом выпуске Ubuntu, поэтому ставятся по одному и без прерывания
-          # всего шага, если конкретного выпуска нет.
-          for icu in libicu74 libicu73 libicu70 libicu56; do
-            sudo apt-get install -y "$icu" || echo "нет пакета $icu"
-          done
 
       - name: Python для установки Qt
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Библиотеки ICU для инструментов Qt
+        run: |
+          sudo apt-get install -y g++ make python3
+          tmp=$(mktemp -d)
+          for spec in "73.2:73_2" "56.2:56_2"; do
+            ver=${spec%%:*}
+            tag=${spec##*:}
+            curl -fsSL -L -o "$tmp/icu.tgz" \
+              "https://github.com/unicode-org/icu/releases/download/release-${ver//./-}/icu4c-${tag}-src.tgz"
+            tar -xzf "$tmp/icu.tgz" -C "$tmp"
+            src=$(find "$tmp" -type d -name source -path "*icu*")
+            ( cd "$src" && ./configure --prefix=/usr/local --disable-tests --disable-samples && make -j"$(nproc)" && sudo make install )
+            rm -rf "$tmp"/icu
+          done
+          sudo ldconfig
+          rm -rf "$tmp"
 
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
@@ -223,17 +256,28 @@ jobs:
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
             libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
             libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
-          # ICU: Qt 6.12 собран с версией 73, Qt 6.5 — с 56. Эти пакеты есть не
-          # в каждом выпуске Ubuntu, поэтому ставятся по одному и без прерывания
-          # всего шага, если конкретного выпуска нет.
-          for icu in libicu74 libicu73 libicu70 libicu56; do
-            sudo apt-get install -y "$icu" || echo "нет пакета $icu"
-          done
 
       - name: Python для установки Qt
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Библиотеки ICU для инструментов Qt
+        run: |
+          sudo apt-get install -y g++ make python3
+          tmp=$(mktemp -d)
+          for spec in "73.2:73_2" "56.2:56_2"; do
+            ver=${spec%%:*}
+            tag=${spec##*:}
+            curl -fsSL -L -o "$tmp/icu.tgz" \
+              "https://github.com/unicode-org/icu/releases/download/release-${ver//./-}/icu4c-${tag}-src.tgz"
+            tar -xzf "$tmp/icu.tgz" -C "$tmp"
+            src=$(find "$tmp" -type d -name source -path "*icu*")
+            ( cd "$src" && ./configure --prefix=/usr/local --disable-tests --disable-samples && make -j"$(nproc)" && sudo make install )
+            rm -rf "$tmp"/icu
+          done
+          sudo ldconfig
+          rm -rf "$tmp"
 
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
