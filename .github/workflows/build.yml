@@ -96,9 +96,14 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Command python).Source | Split-Path
-          # PowerShell раскрывает python3.exe обратно в python.exe, поэтому
-          # копирование его средствами превращается в копирование файла в себя.
-          [System.IO.File]::Copy("$dir\python.exe", "$dir\python3.exe", $true)
+          # Установка Qt ищет интерпретатор командой python3, а в Windows её нет.
+          # Файл python3.exe создать нельзя: имя раскрывается в python.exe и
+          # оказывается занято. Поэтому в начало PATH ставится каталог с
+          # командным файлом python3.cmd, который запускает python.exe.
+          $shim = Join-Path $env:RUNNER_TEMP "python-shim"
+          New-Item -ItemType Directory -Force $shim | Out-Null
+          Set-Content "$shim\python3.cmd" "@`"%~dp0python.exe`" %*"
+          echo "$shim" >> $env:GITHUB_PATH
           echo "pythonLocation=$dir" >> $env:GITHUB_ENV
 
       - name: Интерпретатор для установки Qt (Linux)
@@ -175,9 +180,14 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Command python).Source | Split-Path
-          # PowerShell раскрывает python3.exe обратно в python.exe, поэтому
-          # копирование его средствами превращается в копирование файла в себя.
-          [System.IO.File]::Copy("$dir\python.exe", "$dir\python3.exe", $true)
+          # Установка Qt ищет интерпретатор командой python3, а в Windows её нет.
+          # Файл python3.exe создать нельзя: имя раскрывается в python.exe и
+          # оказывается занято. Поэтому в начало PATH ставится каталог с
+          # командным файлом python3.cmd, который запускает python.exe.
+          $shim = Join-Path $env:RUNNER_TEMP "python-shim"
+          New-Item -ItemType Directory -Force $shim | Out-Null
+          Set-Content "$shim\python3.cmd" "@`"%~dp0python.exe`" %*"
+          echo "$shim" >> $env:GITHUB_PATH
           echo "pythonLocation=$dir" >> $env:GITHUB_ENV
 
       - name: Интерпретатор для установки Qt (Linux)
@@ -255,9 +265,14 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Command python).Source | Split-Path
-          # PowerShell раскрывает python3.exe обратно в python.exe, поэтому
-          # копирование его средствами превращается в копирование файла в себя.
-          [System.IO.File]::Copy("$dir\python.exe", "$dir\python3.exe", $true)
+          # Установка Qt ищет интерпретатор командой python3, а в Windows её нет.
+          # Файл python3.exe создать нельзя: имя раскрывается в python.exe и
+          # оказывается занято. Поэтому в начало PATH ставится каталог с
+          # командным файлом python3.cmd, который запускает python.exe.
+          $shim = Join-Path $env:RUNNER_TEMP "python-shim"
+          New-Item -ItemType Directory -Force $shim | Out-Null
+          Set-Content "$shim\python3.cmd" "@`"%~dp0python.exe`" %*"
+          echo "$shim" >> $env:GITHUB_PATH
           echo "pythonLocation=$dir" >> $env:GITHUB_ENV
 
       - name: Интерпретатор для установки Qt (Linux)
@@ -334,9 +349,14 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Command python).Source | Split-Path
-          # PowerShell раскрывает python3.exe обратно в python.exe, поэтому
-          # копирование его средствами превращается в копирование файла в себя.
-          [System.IO.File]::Copy("$dir\python.exe", "$dir\python3.exe", $true)
+          # Установка Qt ищет интерпретатор командой python3, а в Windows её нет.
+          # Файл python3.exe создать нельзя: имя раскрывается в python.exe и
+          # оказывается занято. Поэтому в начало PATH ставится каталог с
+          # командным файлом python3.cmd, который запускает python.exe.
+          $shim = Join-Path $env:RUNNER_TEMP "python-shim"
+          New-Item -ItemType Directory -Force $shim | Out-Null
+          Set-Content "$shim\python3.cmd" "@`"%~dp0python.exe`" %*"
+          echo "$shim" >> $env:GITHUB_PATH
           echo "pythonLocation=$dir" >> $env:GITHUB_ENV
 
       - name: Интерпретатор для установки Qt (Linux)
