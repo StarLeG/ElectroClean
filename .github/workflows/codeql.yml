@@ -56,12 +56,17 @@ jobs:
         shell: bash
         run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
 
+      - name: Интерпретатор для установки Qt
+        shell: bash
+        run: echo "pythonLocation=$(dirname "$(command -v python)")" >> "$GITHUB_ENV"
+
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
         with:
           version: 6.12.*
           archives: qtbase qttools qtdeclarative qtsvg
           cache: true
+          setup-python: false
 
       - uses: github/codeql-action/init@v3
         with:
