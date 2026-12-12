@@ -107,7 +107,8 @@ void AboutDialog::buildUi()
     auto *sitesBox = new QGroupBox(tr("Сайты"));
     // Компоновка принадлежит группе: конструктор с родителем передаёт владение,
     // а clang-tidy этого не отслеживает.
-    auto *sitesLayout = new QVBoxLayout(sitesBox); // NOLINT(clang-analyzer-cplusplus.NewDeleteLeaks)
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks)
+    auto *sitesLayout = new QVBoxLayout(sitesBox);
     for (const QString &site : info.authorSites)
         sitesLayout->addWidget(linkLabel(site));
     authorForm->addRow(sitesBox);
