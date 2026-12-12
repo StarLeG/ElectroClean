@@ -47,7 +47,9 @@ int ProgramListModel::rowCount(const QModelIndex &parent) const
 {
     if (parent.isValid())
         return 0;
-    return m_programs.size();
+    // size() возвращает qsizetype, а модель Qt ждёт int. Список программ в этот
+    // предел укладывается, но сужение нужно сделать явным.
+    return static_cast<int>(m_programs.size());
 }
 
 int ProgramListModel::columnCount(const QModelIndex &parent) const

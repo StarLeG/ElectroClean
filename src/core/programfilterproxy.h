@@ -44,6 +44,15 @@ public:
      */
     void setGroup(ProgramGroup group);
 
+private:
+    /**
+     * @brief Пересчитывает видимые строки после смены условия фильтра.
+     *
+     * Вызов зависит от версии Qt: новые версии требуют пару beginFilterChange и
+     * endFilterChange, а Qt 6.5 знает только invalidateFilter.
+     */
+    void invalidateRows();
+
 protected:
     /**
      * @brief Решает, показывать ли строку.

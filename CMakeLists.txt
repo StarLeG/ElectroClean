@@ -26,10 +26,19 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
     Sql
     LinguistTools)
 
-qt_standard_project_setup(
-    REQUIRES 6.5
-    I18N_SOURCE_LANGUAGE ru
-    I18N_TRANSLATED_LANGUAGES en)
+qt_standard_project_setup(REQUIRES 6.5)
+
+# Аргументы I18N у qt_standard_project_setup появились в Qt 6.7. На более
+# ранних версиях они отвергаются как неизвестные, поэтому языки задаются
+# переменными напрямую: qt_add_translations читает их в обеих версиях.
+if(Qt6_VERSION VERSION_GREATER_EQUAL 6.7)
+    qt_standard_project_setup(
+        I18N_SOURCE_LANGUAGE ru
+        I18N_TRANSLATED_LANGUAGES en)
+else()
+    set(QT_I18N_SOURCE_LANGUAGE ru)
+    set(QT_I18N_TRANSLATED_LANGUAGES en)
+endif()
 
 # Ресурсы (.qrc) проект описывает через qt_add_resources, а не через .qrc,
 # поэтому AUTORCC не включается.
