@@ -105,7 +105,9 @@ void AboutDialog::buildUi()
                        linkLabel(QStringLiteral("https://t.me/ElectroManBY"), info.telegram));
 
     auto *sitesBox = new QGroupBox(tr("Сайты"));
-    auto *sitesLayout = new QVBoxLayout(sitesBox);
+    // Компоновка принадлежит группе: конструктор с родителем передаёт владение,
+    // а clang-tidy этого не отслеживает.
+    auto *sitesLayout = new QVBoxLayout(sitesBox); // NOLINT(clang-analyzer-cplusplus.NewDeleteLeaks)
     for (const QString &site : info.authorSites)
         sitesLayout->addWidget(linkLabel(site));
     authorForm->addRow(sitesBox);
