@@ -1,0 +1,47 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  windows:
+    name: Windows (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Установить Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.12.*
+          archives: qtbase qttools qtsvg
+
+      - name: Собрать
+        run: |
+          cmake --preset windows-msvc
+          cmake --build --preset windows-msvc
+
+      - name: Тесты
+        run: ctest --preset windows-msvc
+
+  linux:
+    name: Linux (GCC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Установить Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.12.*
+          archives: qtbase qttools qtsvg
+
+      - name: Собрать
+        run: |
+          cmake --preset linux-gcc
+          cmake --build --preset linux-gcc
+
+      - name: Тесты
+        run: ctest --preset linux-gcc

@@ -1,0 +1,59 @@
+# Сборка
+/build/
+/out/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+
+# Qt / Qt Creator
+*.pro.user
+*.pro.user.*
+*.qbs.user
+*.autosave
+*.qmlc
+*.jsc
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+Makefile*
+*build-*
+object_script.*.Release
+object_script.*.Debug
+
+# Переводы: .ts ведутся в репозитории, скомпилированные .qm — нет
+*.qm
+
+# Среда и редакторы
+.vs/
+.vscode/
+.idea/
+.playwright-mcp/
+*.user
+*.suo
+*.ncb
+*.opendb
+*.VC.db
+
+# Артефакты компиляции
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.a
+*.dll
+*.exe
+*.app
+*.so
+*.dylib
+
+# Лог сессии GUI-логгера (создаётся рядом с бинарником при запуске)
+/log/
+
+# Упаковка
+/dist/
+*.AppImage
+_CPack_Packages/

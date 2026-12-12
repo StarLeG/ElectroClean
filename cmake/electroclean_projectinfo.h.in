@@ -1,0 +1,30 @@
+/**
+ * @file electroclean_projectinfo.h
+ * @brief Сведения о проекте, подставленные CMake из project() на этапе конфигурации.
+ *
+ * @note Файл генерируется из cmake/electroclean_projectinfo.h.in. Править нужно
+ *       шаблон, а не результат: при следующей конфигурации он будет перезаписан.
+ */
+
+#ifndef ELECTROCLEAN_PROJECTINFO_H
+#define ELECTROCLEAN_PROJECTINFO_H
+
+/** @brief Имя приложения. */
+#define ELECTROCLEAN_APPLICATION_NAME "@PROJECT_NAME@"
+
+/** @brief Полная версия MAJOR.MINOR.PATCH, как задана в project(). */
+#define ELECTROCLEAN_VERSION_STRING "@PROJECT_VERSION@"
+
+/** @brief Старший разряд версии. */
+#define ELECTROCLEAN_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+
+/** @brief Средний разряд версии. */
+#define ELECTROCLEAN_VERSION_MINOR @PROJECT_VERSION_MINOR@
+
+/** @brief Младший разряд версии. */
+#define ELECTROCLEAN_VERSION_PATCH @PROJECT_VERSION_PATCH@
+
+/** @brief Адрес репозитория проекта. */
+#define ELECTROCLEAN_HOMEPAGE_URL "@PROJECT_HOMEPAGE_URL@"
+
+#endif
