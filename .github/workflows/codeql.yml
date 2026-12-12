@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
 
-      - name: Интерпретатор для установки Qt
+      - name: Интерпретатор для установки Qt (Linux)
         shell: bash
         run: echo "pythonLocation=$(dirname "$(command -v python)")" >> "$GITHUB_ENV"
 
