@@ -22,7 +22,7 @@ env:
 
 jobs:
   sdk:
-    uses: ./.github/workflows/qt-sdk.yml
+    uses: $/.github/workflows/qt-sdk.yml
 
   format:
     name: Форматирование

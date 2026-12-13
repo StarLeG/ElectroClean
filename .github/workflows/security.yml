@@ -26,12 +26,13 @@ jobs:
         run: bash ci/tools.sh actionlint zizmor
       - name: Проверить синтаксис workflow и скрипты
         # actionlint#711: парсер 1.7.12 знает только старую запись локальных путей.
-        # Для него даём эквивалентный путь в stdin, не отключая проверку действия.
+        # Для него даём эквивалентный путь в stdin, не отключая проверку действия
+        # и reusable workflow.
         shell: bash
         run: |
           git ls-files -z '.github/workflows/*.yml' '.github/workflows/*.yaml' |
             while IFS= read -r -d '' workflow; do
-              sed 's@uses: \$/\.github/actions/@uses: ./.github/actions/@' "$workflow" |
+              sed -E 's@uses: \$/\.github/(actions|workflows)/@uses: ./.github/\1/@' "$workflow" |
                 actionlint -stdin-filename "$workflow" -
             done
       - name: Проверить права и границы доверия

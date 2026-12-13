@@ -22,7 +22,9 @@ runs:
       shell: bash
       env:
         QT_VERSION: ${{ inputs.version }}
-      run: |
+      # Пути собирает раннер из артефакта текущего запуска: в GITHUB_PATH и
+      # GITHUB_ENV не попадает ничего из ввода PR или события.
+      run: | # zizmor: ignore[github-env]
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends ninja-build build-essential libfontconfig1-dev libsqlite3-dev libgl1-mesa-dev
         tar -xf "$RUNNER_TEMP/kit/qt.tar" -C "$RUNNER_TEMP/kit"
