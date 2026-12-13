@@ -12,6 +12,9 @@
 #include "programlistmodel.h"
 
 #include <QLabel>
+#ifdef Q_OS_LINUX
+#include "linuxbackend.h"
+#endif
 #include <QLineEdit>
 #include <QRadioButton>
 #include <QScopedPointer>
@@ -31,6 +34,17 @@ class MainWindowTest : public QObject
     Q_OBJECT
 
 private slots:
+#ifdef Q_OS_LINUX
+    /** @brief Заглушка Linux завершает чтение без ошибок и без фиктивных записей. */
+    void linuxCatalog_emptyUntilImplemented()
+    {
+        LinuxBackend backend;
+        QString warning;
+        QVERIFY(backend.loadPrograms(std::atomic_bool{false}, warning).isEmpty());
+        QVERIFY(warning.isEmpty());
+    }
+#endif
+
     /** @brief Загрузка списка сменяет экран ожидания на таблицу. */
     void showsTableAfterLoading();
 

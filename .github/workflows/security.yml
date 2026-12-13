@@ -1,0 +1,76 @@
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workflows:
+    name: Проверка workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Проверить пороги и обработку некорректных отчётов
+        run: python3 -I -B -m unittest discover -s ci -v
+      - name: Установить проверенные версии линтеров
+        run: bash ci/tools.sh actionlint zizmor
+      - name: Проверить синтаксис workflow и скрипты
+        # actionlint#711: парсер 1.7.12 знает только старую запись локальных путей.
+        # Для него даём эквивалентный путь в stdin, не отключая проверку действия
+        # и reusable workflow.
+        shell: bash
+        run: |
+          git ls-files -z '.github/workflows/*.yml' '.github/workflows/*.yaml' |
+            while IFS= read -r -d '' workflow; do
+              sed -E 's@uses: \$/\.github/(actions|workflows)/@uses: ./.github/\1/@' "$workflow" |
+                actionlint -stdin-filename "$workflow" -
+            done
+      - name: Проверить права и границы доверия
+        run: zizmor --offline .github/workflows .github/actions
+
+  secrets-scan:
+    name: Gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash ci/tools.sh gitleaks
+      - name: Проверить новые коммиты PR или всю историю
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          range=--all
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git cat-file -e "$BASE^{commit}"
+            git cat-file -e "$HEAD_SHA^{commit}"
+            range="$BASE..$HEAD_SHA"
+          fi
+          gitleaks git --log-opts="$range" --redact=100 --no-banner .
+
+  dependencies:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

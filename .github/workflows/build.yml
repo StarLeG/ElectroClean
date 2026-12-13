@@ -5,10 +5,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
 
-# Новый запуск на той же ветке отменяет ещё идущий предыдущий: для pull request
-# это экономит минуты, для main старый запуск дорабатывает, чтобы не терять
-# статус уже отправленного коммита.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -17,33 +16,36 @@ permissions:
   contents: read
 
 env:
-  # Тесты на Qt Widgets запускаются без дисплея.
   QT_QPA_PLATFORM: offscreen
-  CTEST_OUTPUT_ON_FAILURE: "1"
+  CTEST_OUTPUT_ON_FAILURE: '1'
+  CTEST_NO_TESTS_ACTION: error
 
 jobs:
-  lint:
+  sdk:
+    uses: $/.github/workflows/qt-sdk.yml
+
+  format:
     name: Форматирование
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Установить clang-format
-        # Стиль оформления проверяется той же мажорной версией, которой код
-        # отформатирован. Пакет clang-format из Ubuntu старее и часть настроек
-        # .clang-format не понимает.
-        run: pip install clang-format==20.1.8
-
-      # Сверяется результат форматирования, а не текст diff.
-      - name: Проверить форматирование
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Проверить форматирование C++ и CMake
+        shell: bash
         run: |
-          git ls-files '*.cpp' '*.h' '*.hpp' | xargs clang-format -i
+          python -m pip install --only-binary=:all: --require-hashes -r ci/format-requirements.txt
+          git ls-files -z '*.cpp' '*.h' '*.hpp' | xargs -0 clang-format -i
+          git ls-files -z 'CMakeLists.txt' '*/CMakeLists.txt' '*.cmake' | xargs -0 cmake-format -i
           git diff --exit-code
 
   build:
+    needs: sdk
     name: ${{ matrix.name }}
-    needs: lint
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -53,354 +55,265 @@ jobs:
           - name: Windows / MSVC / Qt 6.12
             os: windows-latest
             preset: windows-msvc
-            qt: "6.12.0"
-            # В Qt 6.11+ репозиторий Windows разделён по компиляторам.
-            # В aqtinstall 3.3.0 ещё нет поддержки пути qt6_6120_msvc2022_64.
-            aqtsource: git+https://github.com/miurahr/aqtinstall.git@8e4ea786f8a4f9dc578516738a137dec80a0362c
+            qt: '6.12.0'
           - name: Linux / GCC / Qt 6.12
             os: ubuntu-latest
             preset: linux-gcc
-            qt: "6.12.0"
+            qt: '6.12.0'
           - name: Linux / Clang / Qt 6.12
             os: ubuntu-latest
             preset: linux-clang
-            qt: "6.12.0"
+            qt: '6.12.0'
           - name: Linux / GCC / Qt 6.5
             os: ubuntu-latest
             preset: linux-gcc
-            qt: 6.5.*
+            qt: '6.5.11'
+          - name: Linux / ASan + UBSan
+            os: ubuntu-latest
+            preset: linux-asan
+            qt: '6.12.0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Системные библиотеки (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build build-essential \
-            libgl1-mesa-dev libegl1 libfontconfig1 libfreetype6 libdbus-1-3 \
-            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
-            libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
-            libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
-
-      - name: Python для установки Qt
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.12"
-
-      - name: Библиотеки ICU для инструментов Qt
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get install -y g++ make python3
-          tmp=$(mktemp -d)
-          for spec in "73.2:73_2" "56.2:56_2"; do
-            ver=${spec%%:*}
-            tag=${spec##*:}
-            curl -fsSL -L -o "$tmp/icu.tgz" \
-              "https://github.com/unicode-org/icu/releases/download/release-${ver//./-}/icu4c-${tag}-src.tgz"
-            tar -xzf "$tmp/icu.tgz" -C "$tmp"
-            src=$(find "$tmp" -type d -name source -path "*icu*")
-            ( cd "$src" && ./configure --prefix=/usr/local --disable-tests --disable-samples && make -j"$(nproc)" && sudo make install )
-            rm -rf "$tmp"/icu
-          done
-          sudo ldconfig
-          rm -rf "$tmp"
-
-      - name: Установить Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+          persist-credentials: false
+      - uses: $/.github/actions/setup-qt
         with:
           version: ${{ matrix.qt }}
-          aqtsource: ${{ matrix.aqtsource }}
-          # qtdeclarative нужен не проекту, а lrelease: в Qt 6.12 он собран
-          # с зависимостью от libQt6Qml и без этого модуля не запускается.
-          archives: qtbase qttools qtdeclarative qtsvg
-          cache: true
-          setup-python: false
-
-      - name: Подготовить окружение MSVC для Ninja
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
-        with:
-          arch: x64
-
-      - name: Конфигурация
-        # На раннере Qt установлен не в локальном каталоге из windows-msvc.
-        run: cmake --preset ${{ matrix.preset }} "-DCMAKE_PREFIX_PATH=${{ env.QT_ROOT_DIR }}"
-
-      - name: Сборка
-        run: cmake --build --preset ${{ matrix.preset }} --parallel
-
+      - name: Конфигурация и сборка
+        shell: bash
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          cmake --preset "$PRESET" "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+          cmake --build --preset "$PRESET" --parallel
       - name: Тесты
-        run: ctest --preset ${{ matrix.preset }}
-
-  sanitizers:
-    name: Linux / ASan + UBSan
-    needs: lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Системные библиотеки
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build build-essential \
-            libgl1-mesa-dev libegl1 libfontconfig1 libfreetype6 libdbus-1-3 \
-            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
-            libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
-            libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
-
-      - name: Python для установки Qt
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: "3.12"
-
-      - name: Убрать заглушку Python из PATH
-        shell: bash
-        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
-
-      - name: Интерпретатор для установки Qt (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $dir = (Get-Command python).Source | Split-Path
-          # Установка Qt ищет интерпретатор командой python3, а в Windows её нет.
-          # Файл python3.exe создать нельзя: имя раскрывается в python.exe и
-          # оказывается занято. Поэтому в начало PATH ставится каталог с
-          # командным файлом python3.cmd, который запускает python.exe.
-          $shim = Join-Path $env:RUNNER_TEMP "python-shim"
-          New-Item -ItemType Directory -Force $shim | Out-Null
-          Set-Content "$shim\python3.cmd" "@`"%~dp0python.exe`" %*"
-          echo "$shim" >> $env:GITHUB_PATH
-          echo "pythonLocation=$dir" >> $env:GITHUB_ENV
-
-      - name: Интерпретатор для установки Qt (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: echo "pythonLocation=$(dirname "$(command -v python)")" >> "$GITHUB_ENV"
-
-      - name: Библиотеки ICU для инструментов Qt
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get install -y g++ make python3
-          tmp=$(mktemp -d)
-          for spec in "73.2:73_2" "56.2:56_2"; do
-            ver=${spec%%:*}
-            tag=${spec##*:}
-            curl -fsSL -L -o "$tmp/icu.tgz" \
-              "https://github.com/unicode-org/icu/releases/download/release-${ver//./-}/icu4c-${tag}-src.tgz"
-            tar -xzf "$tmp/icu.tgz" -C "$tmp"
-            src=$(find "$tmp" -type d -name source -path "*icu*")
-            ( cd "$src" && ./configure --prefix=/usr/local --disable-tests --disable-samples && make -j"$(nproc)" && sudo make install )
-            rm -rf "$tmp"/icu
-          done
-          sudo ldconfig
-          rm -rf "$tmp"
-
-      - name: Установить Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
-        with:
-          version: "6.12.0"
-          archives: qtbase qttools qtdeclarative qtsvg
-          cache: true
-          setup-python: false
-
-      - name: Конфигурация
-        run: cmake --preset linux-asan
-
-      - name: Сборка
-        run: cmake --build --preset linux-asan --parallel
-
-      - name: Тесты под санитайзерами
         env:
           ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
-        run: ctest --preset linux-asan
+        run: ctest --preset ${{ matrix.preset }} --no-tests=error --timeout 120
 
   clang-tidy:
+    needs: sdk
     name: clang-tidy
-    needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Системные библиотеки
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build build-essential clang clang-tidy \
-            libgl1-mesa-dev libegl1 libfontconfig1 libfreetype6 libdbus-1-3 \
-            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
-            libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
-            libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
-
-      - name: Python для установки Qt
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.12"
-
-      - name: Убрать заглушку Python из PATH
+          persist-credentials: false
+      - uses: $/.github/actions/setup-qt
+      - name: Собрать moc и выбрать исходники этой платформы
         shell: bash
-        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
-
-      - name: Интерпретатор для установки Qt (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
         run: |
-          $dir = (Get-Command python).Source | Split-Path
-          # Установка Qt ищет интерпретатор командой python3, а в Windows её нет.
-          # Файл python3.exe создать нельзя: имя раскрывается в python.exe и
-          # оказывается занято. Поэтому в начало PATH ставится каталог с
-          # командным файлом python3.cmd, который запускает python.exe.
-          $shim = Join-Path $env:RUNNER_TEMP "python-shim"
-          New-Item -ItemType Directory -Force $shim | Out-Null
-          Set-Content "$shim\python3.cmd" "@`"%~dp0python.exe`" %*"
-          echo "$shim" >> $env:GITHUB_PATH
-          echo "pythonLocation=$dir" >> $env:GITHUB_ENV
-
-      - name: Интерпретатор для установки Qt (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: echo "pythonLocation=$(dirname "$(command -v python)")" >> "$GITHUB_ENV"
-
-      - name: Библиотеки ICU для инструментов Qt
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get install -y g++ make python3
-          tmp=$(mktemp -d)
-          for spec in "73.2:73_2" "56.2:56_2"; do
-            ver=${spec%%:*}
-            tag=${spec##*:}
-            curl -fsSL -L -o "$tmp/icu.tgz" \
-              "https://github.com/unicode-org/icu/releases/download/release-${ver//./-}/icu4c-${tag}-src.tgz"
-            tar -xzf "$tmp/icu.tgz" -C "$tmp"
-            src=$(find "$tmp" -type d -name source -path "*icu*")
-            ( cd "$src" && ./configure --prefix=/usr/local --disable-tests --disable-samples && make -j"$(nproc)" && sudo make install )
-            rm -rf "$tmp"/icu
-          done
-          sudo ldconfig
-          rm -rf "$tmp"
-
-      - name: Установить Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
-        with:
-          version: "6.12.0"
-          archives: qtbase qttools qtdeclarative qtsvg
-          cache: true
-          setup-python: false
-
-      # Сборка нужна заранее: clang-tidy читает сгенерированные moc-файлы.
-      - name: Сборка
-        run: |
+          sudo apt-get install -y clang clang-tidy clazy
           cmake --preset linux-clang
           cmake --build --preset linux-clang --parallel
-
-      - name: Анализ
-        # Только исходники, для которых CMake задал параметры компиляции на Linux.
-        # Включает и общий с Windows разборщик реестра, собираемый для тестов.
-        shell: bash
-        run: |
           jq -ej --arg src "$GITHUB_WORKSPACE/src/" '
             [.[].file | select(startswith($src) and endswith(".cpp"))]
             | unique[] + "\u0000"
-          ' build/linux-clang/compile_commands.json \
-            | xargs -0 -r -P "$(nproc)" -n 4 clang-tidy -p build/linux-clang --warnings-as-errors='*'
+          ' build/linux-clang/compile_commands.json > "$RUNNER_TEMP/sources"
+          test -s "$RUNNER_TEMP/sources"
+      - name: Статический анализ C++
+        run: xargs -0 -P "$(nproc)" -n 4 clang-tidy -p build/linux-clang --warnings-as-errors='*' < "$RUNNER_TEMP/sources"
+      - name: Проверить сигналы, слоты и типовые ошибки Qt
+        run: xargs -0 -P "$(nproc)" -n 4 clazy-standalone -p build/linux-clang -checks=level0 -extra-arg=-Werror < "$RUNNER_TEMP/sources"
 
-  coverage:
-    name: Покрытие (lcov)
-    needs: lint
-    runs-on: ubuntu-latest
+  msvc-analysis:
+    name: Windows / MSVC Analyze
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Системные библиотеки
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build build-essential \
-            libgl1-mesa-dev libegl1 libfontconfig1 libfreetype6 libdbus-1-3 \
-            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
-            libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
-            libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
-
-      - name: Python для установки Qt
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.12"
-
-      - name: Убрать заглушку Python из PATH
-        shell: bash
-        run: 'echo "PATH=$(echo "$PATH" | tr ":" "\n" | grep -v WindowsApps | paste -sd: -)" >> "$GITHUB_ENV"'
-
-      - name: Интерпретатор для установки Qt (Windows)
-        if: runner.os == 'Windows'
+          persist-credentials: false
+      - uses: $/.github/actions/setup-qt
+      - name: Зафиксировать версии установщика и зависимостей Windows
         shell: pwsh
         run: |
-          $dir = (Get-Command python).Source | Split-Path
-          # Установка Qt ищет интерпретатор командой python3, а в Windows её нет.
-          # Файл python3.exe создать нельзя: имя раскрывается в python.exe и
-          # оказывается занято. Поэтому в начало PATH ставится каталог с
-          # командным файлом python3.cmd, который запускает python.exe.
-          $shim = Join-Path $env:RUNNER_TEMP "python-shim"
-          New-Item -ItemType Directory -Force $shim | Out-Null
-          Set-Content "$shim\python3.cmd" "@`"%~dp0python.exe`" %*"
-          echo "$shim" >> $env:GITHUB_PATH
-          echo "pythonLocation=$dir" >> $env:GITHUB_ENV
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Path inventory | Out-Null
+          python -m pip list --format=freeze | Set-Content -Encoding utf8 inventory/requirements.txt
+          qmake -query QT_VERSION | Set-Content -Encoding utf8 inventory/qt-version.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-dependencies
+          path: inventory/*.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Анализировать приложение, включая WinRT и реестр
+        shell: pwsh
+        run: |
+          cmake --preset windows-msvc "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" '-DCMAKE_CXX_FLAGS=/analyze /analyze:external- /external:anglebrackets /external:W0'
+          cmake --build --preset windows-msvc --target electroclean electroclean-cli --parallel 3
 
-      - name: Интерпретатор для установки Qt (Linux)
+  coverage:
+    needs: sdk
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Покрытие (lcov)
+            os: ubuntu-latest
+          - name: Покрытие (Windows)
+            os: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-qt
+      - name: Покрытие GCC и проверка порогов
         if: runner.os == 'Linux'
+        run: bash ci/coverage-linux.sh
+      - name: Покрытие MSVC и проверка порогов
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./ci/coverage-windows.ps1
+      - name: Сохранить отчёт даже при недоборе покрытия
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ runner.os }}
+          path: reports/coverage.*
+          if-no-files-found: error
+          retention-days: 14
+
+  analyze:
+    needs: sdk
+    name: ${{ matrix.name }}
+    permissions:
+      contents: read
+      security-events: write
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Анализ C++
+            os: ubuntu-latest
+            preset: linux-gcc
+          - name: Анализ C++ (Windows)
+            os: windows-latest
+            preset: windows-msvc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-qt
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: c-cpp
+          build-mode: manual
+      - name: Полная сборка для CodeQL
         shell: bash
-        run: echo "pythonLocation=$(dirname "$(command -v python)")" >> "$GITHUB_ENV"
-
-      - name: Библиотеки ICU для инструментов Qt
-        if: runner.os == 'Linux'
+        env:
+          PRESET: ${{ matrix.preset }}
         run: |
-          sudo apt-get install -y g++ make python3
-          tmp=$(mktemp -d)
-          for spec in "73.2:73_2" "56.2:56_2"; do
-            ver=${spec%%:*}
-            tag=${spec##*:}
-            curl -fsSL -L -o "$tmp/icu.tgz" \
-              "https://github.com/unicode-org/icu/releases/download/release-${ver//./-}/icu4c-${tag}-src.tgz"
-            tar -xzf "$tmp/icu.tgz" -C "$tmp"
-            src=$(find "$tmp" -type d -name source -path "*icu*")
-            ( cd "$src" && ./configure --prefix=/usr/local --disable-tests --disable-samples && make -j"$(nproc)" && sudo make install )
-            rm -rf "$tmp"/icu
-          done
-          sudo ldconfig
-          rm -rf "$tmp"
-
-      - name: Установить Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+          cmake --preset "$PRESET" "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+          cmake --build --preset "$PRESET" --parallel
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          version: "6.12.0"
-          archives: qtbase qttools qtdeclarative qtsvg
-          cache: true
-          setup-python: false
-
-      - name: Сборка и тесты
-        run: |
-          cmake --preset linux-coverage
-          cmake --build --preset linux-coverage --parallel
-          ctest --preset linux-coverage
-
-      - name: Собрать отчёт
-        # Пакетный lcov в Ubuntu старее, чем gcov из GCC 13, и падает на данных
-        # покрытия новых компиляторов. Ставим актуальную версию из исходников.
-        run: |
-          sudo apt-get install -y cpanminus
-          sudo cpanm --notest Capture::Tiny DateTime
-          git clone --depth 1 --branch v2.3.1 https://github.com/linux-test-project/lcov.git "$RUNNER_TEMP/lcov"
-          sudo make -C "$RUNNER_TEMP/lcov" install SHELL=/bin/bash
-          lcov --capture --directory build/linux-coverage --output-file coverage.info --ignore-errors mismatch,inconsistent,gcov,unsupported
-          lcov --remove coverage.info '/usr/*' '*/Qt/*' '*/tests/*' '*_autogen/*' --output-file coverage.info --ignore-errors unused,inconsistent
-          lcov --list coverage.info
-
-      - name: Загрузить в Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+          # Сохраняем идентификатор Linux из main для сравнения старых и новых отчётов.
+          category: ${{ runner.os == 'Windows' && '/language:c-cpp/os:Windows' || '.github/workflows/codeql.yml:analyze' }}
+          output: ${{ runner.temp }}/sarif
+      - name: Блокировать HIGH и CRITICAL
+        run: python -I ci/gates.py sarif "${{ runner.temp }}/sarif"
+      - name: Сохранить результат анализа
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          files: coverage.info
-          fail_ci_if_error: false
+          name: codeql-${{ runner.os }}
+          path: ${{ runner.temp }}/sarif/*.sarif
+          if-no-files-found: error
+          retention-days: 7
+
+  sca:
+    needs: [sdk, msvc-analysis]
+    name: SBOM и SCA / Qt ${{ matrix.qt }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        qt: ['6.12.0', '6.5.11']
+    env:
+      SYFT_CHECK_FOR_APP_UPDATE: 'false'
+      GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-qt
+        with:
+          version: ${{ matrix.qt }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-dependencies
+          path: inventory/windows
+      - name: Установить Syft и Grype
+        run: bash ci/tools.sh syft grype
+      - name: Инвентаризировать приложение, Qt и зависимости сборки
+        shell: bash
+        run: |
+          cmake --preset linux-gcc -DELECTROCLEAN_BUILD_TESTS=OFF
+          cmake --build --preset linux-gcc --parallel
+          mkdir -p inventory/bin reports
+          cp build/linux-gcc/src/ui/electroclean build/linux-gcc/src/cli/electroclean-cli inventory/bin/
+          cp -a "$QT_ROOT_DIR/lib" inventory/qt
+          cp ci/format-requirements.txt inventory/requirements.txt
+          syft scan dir:inventory -o cyclonedx-json=reports/sbom.cdx.json
+          python -I ci/inventory.py reports/sbom.cdx.json
+          python -I ci/gates.py inventory reports/sbom.cdx.json qt aqtinstall py7zr cmake ninja
+      - name: Проверить SBOM по базе уязвимостей
+        run: |
+          grype sbom:reports/sbom.cdx.json -o json > reports/grype.json
+          python -I ci/gates.py grype reports/grype.json
+      - name: Опубликовать инвентарь и результаты проверки
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-qt-${{ matrix.qt }}
+          path: reports/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  required:
+    name: Полнота проверок CI
+    if: always()
+    needs: [sdk, format, build, clang-tidy, msvc-analysis, coverage, analyze, sca]
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Не считать пропущенные задания успешными
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length == 8 and all(. == "success")' <<< "$RESULTS"
+
+  codecov:
+    name: Публикация Codecov
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Получить только отчёт текущего запуска main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -n coverage-Linux -D "$RUNNER_TEMP/lcov-report"
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ${{ runner.temp }}/lcov-report/coverage.info
+          disable_search: true
+          use_oidc: true
+          fail_ci_if_error: true

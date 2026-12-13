@@ -10,6 +10,8 @@
 #include "appxcatalog.h"
 #include "registrysoftwarecatalog.h"
 
+#include <string>
+
 #include <QDir>
 #include <QFileInfo>
 #include <QImageReader>
@@ -73,12 +75,16 @@ QImage readWindowsIcon(QString iconPath)
         iconPath = iconPath.mid(1, iconPath.size() - 2);
     if (iconPath.isEmpty() || iconPath.contains(QChar::Null))
         return {};
-    wchar_t expanded[32768];
-    const DWORD length =
-        ExpandEnvironmentStringsW(reinterpret_cast<LPCWSTR>(iconPath.utf16()), expanded, 32768);
-    if (length == 0 || length > 32768)
+    const auto *input = reinterpret_cast<LPCWSTR>(iconPath.utf16());
+    const DWORD capacity = ExpandEnvironmentStringsW(input, nullptr, 0);
+    if (!capacity || capacity > 32768)
         return {};
-    const QString path = QDir::fromNativeSeparators(QString::fromWCharArray(expanded));
+    std::wstring expanded(capacity, L'\0');
+    const DWORD length = ExpandEnvironmentStringsW(input, expanded.data(), capacity);
+    if (!length || length > capacity)
+        return {};
+    const auto filePath = QString::fromWCharArray(expanded.c_str());
+    const QString path = QDir::fromNativeSeparators(filePath);
     /** Не обращаемся к сетевым ресурсам из непроверенного DisplayIcon. */
     if (path.size() < 4 || path.mid(1, 2) != QStringLiteral(":/"))
         return {};
@@ -99,7 +105,7 @@ QImage readWindowsIcon(QString iconPath)
         suffix != QStringLiteral("ico"))
         return {};
     HICON icon = nullptr;
-    ExtractIconExW(expanded, resource, &icon, nullptr, 1);
+    ExtractIconExW(expanded.c_str(), resource, &icon, nullptr, 1);
     if (!icon)
         return {};
     const auto image = QImage::fromHICON(icon);

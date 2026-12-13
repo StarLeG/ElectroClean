@@ -16,6 +16,8 @@
 #include <QLocale>
 #include <QSettings>
 #include <QTranslator>
+#include <QTemporaryDir>
+#include <QTimer>
 
 namespace {
 
@@ -68,10 +70,6 @@ int main(int argc, char *argv[])
                            QApplication::applicationDirPath());
     }
 
-    installTranslator();
-
-    ActionLogger::instance().init();
-
     // Скрытый ключ для проверки: открыть окно «О программе» без главного окна.
     // В обычном запуске его нет, из интерфейса он не вызывается.
     QCommandLineParser parser;
@@ -79,8 +77,31 @@ int main(int argc, char *argv[])
                                    QStringLiteral("Открыть окно «О программе» и выйти."));
     aboutOption.setFlags(QCommandLineOption::HiddenFromHelp);
     parser.addOption(aboutOption);
+    QCommandLineOption checkStartup(QStringLiteral("check-startup"));
+    checkStartup.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(checkStartup);
     parser.parse(QApplication::arguments());
 
+    /** Пробный запуск не трогает журнал и настройки пользователя. */
+    if (parser.isSet(checkStartup)) {
+        QTemporaryDir directory;
+        if (!directory.isValid() || !parser.isSet(aboutOption))
+            return 1;
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, directory.path());
+        QSettings().setValue(QStringLiteral("language"), QStringLiteral("en"));
+        installTranslator();
+        electroclean::AboutDialog dialog;
+        dialog.show();
+        QTimer::singleShot(0, &dialog, [&dialog] {
+            QApplication::exit(
+                dialog.isVisible() && dialog.windowTitle() == QStringLiteral("About") ? 0 : 1);
+        });
+        return QApplication::exec();
+    }
+
+    installTranslator();
+    ActionLogger::instance().init();
     if (parser.isSet(aboutOption)) {
         electroclean::AboutDialog dialog;
         dialog.show();

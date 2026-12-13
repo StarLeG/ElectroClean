@@ -62,7 +62,7 @@ signals:
      * @brief Сообщает, что список прочитан.
      * @param[in] programs Найденные программы.
      */
-    void loaded(const QList<InstalledProgram> &programs);
+    void loaded(const QList<electroclean::InstalledProgram> &programs);
 
     /** @brief Чтение отменено, частичные данные отброшены. */
     void cancelled();

@@ -58,7 +58,7 @@ private slots:
      * @brief Показывает прочитанный список программ.
      * @param[in] programs Найденные программы.
      */
-    void showPrograms(const QList<InstalledProgram> &programs);
+    void showPrograms(const QList<electroclean::InstalledProgram> &programs);
 
 protected:
     /**

@@ -1,6 +1,8 @@
 # Окна и диалоги интерфейса, отделённые от точки входа.
 
-qt_add_library(electroclean_ui STATIC
+qt_add_library(
+    electroclean_ui
+    STATIC
     mainwindow.h
     mainwindow.cpp
     programactions.h
@@ -14,28 +16,24 @@ qt_add_library(electroclean_ui STATIC
 
 add_library(ElectroClean::ui ALIAS electroclean_ui)
 
-target_include_directories(electroclean_ui
-    PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(electroclean_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
-target_link_libraries(electroclean_ui
-    PUBLIC
-        ElectroClean::core
-        ElectroClean::platform
-        Qt6::Core
-        Qt6::Gui
-        Qt6::Widgets
-        Qt6::Network
-        Qt6::Concurrent)
+target_link_libraries(
+    electroclean_ui
+    PUBLIC ElectroClean::core
+           ElectroClean::platform
+           Qt6::Core
+           Qt6::Gui
+           Qt6::Widgets
+           Qt6::Network
+           Qt6::Concurrent)
 
-qt_add_executable(electroclean
-    main.cpp)
+qt_add_executable(electroclean main.cpp)
 
-set_target_properties(electroclean PROPERTIES
-    WIN32_EXECUTABLE TRUE
-    OUTPUT_NAME electroclean
-    MACOSX_BUNDLE FALSE)
+set_target_properties(
+    electroclean
+    PROPERTIES WIN32_EXECUTABLE TRUE
+               OUTPUT_NAME electroclean
+               MACOSX_BUNDLE FALSE)
 
-target_link_libraries(electroclean
-    PRIVATE
-        ElectroClean::ui)
+target_link_libraries(electroclean PRIVATE ElectroClean::ui)

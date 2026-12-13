@@ -10,6 +10,8 @@
 
 #include "platforminterfaces.h"
 
+class QSettings;
+
 namespace electroclean {
 
 /**
@@ -27,6 +29,18 @@ public:
      * @return Найденные программы; пустой список, если реестр недоступен.
      */
     QList<InstalledProgram> programs(const std::atomic_bool &cancelled) const;
+
+    /**
+     * @brief Читает подразделы открытой ветки с сохранением текущей группы QSettings.
+     * @param[in,out] registry Открытая ветка Uninstall или её снимок в формате INI.
+     * @param[in] path Полное имя ветки для формирования путей к ключам.
+     * @param[in] architecture Разрядность программ в этой ветке.
+     * @param[in] cancelled Запрос завершить обход.
+     * @return Записи с отображаемым именем, прочитанные до отмены.
+     */
+    static QList<InstalledProgram> programsInHive(QSettings &registry, const QString &path,
+                                                  const QString &architecture,
+                                                  const std::atomic_bool &cancelled);
 
     /**
      * @brief Проверяет принадлежность пути одному из каталогов Uninstall.
