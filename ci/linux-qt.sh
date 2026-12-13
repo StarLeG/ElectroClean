@@ -31,7 +31,10 @@ cmake -S "$work/qtbase" -B "$work/base-build" "${options[@]}" \
   -DFEATURE_printsupport=OFF -DFEATURE_gtk3=OFF -DFEATURE_glib=OFF \
   -DFEATURE_system_sqlite=ON -DFEATURE_sql_sqlite=ON
 cmake --build "$work/base-build" --parallel "$(nproc)" --target install
+# Qt Tools 6.5 ищет ClangConfig.cmake даже при выключенной поддержке Clang.
+# Для lrelease и lupdate не нужен неполный комплект библиотек LLVM на раннере.
 cmake -S "$work/qttools" -B "$work/tools-build" "${options[@]}" \
+  -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON \
   -DCMAKE_PREFIX_PATH="$prefix" -DFEATURE_linguist=ON -DFEATURE_clang=OFF \
   -DFEATURE_designer=OFF -DFEATURE_assistant=OFF -DFEATURE_pixeltool=OFF \
   -DFEATURE_qtdiag=OFF -DFEATURE_qtplugininfo=OFF -DFEATURE_qev=OFF

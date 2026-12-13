@@ -216,7 +216,8 @@ jobs:
           cmake --build --preset "$PRESET" --parallel
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          category: /language:c-cpp/os:${{ runner.os }}
+          # Сохраняем идентификатор Linux из main для сравнения старых и новых отчётов.
+          category: ${{ runner.os == 'Windows' && '/language:c-cpp/os:Windows' || '.github/workflows/codeql.yml:analyze' }}
           output: ${{ runner.temp }}/sarif
       - name: Блокировать HIGH и CRITICAL
         run: python -I ci/gates.py sarif "${{ runner.temp }}/sarif"
@@ -278,6 +279,19 @@ jobs:
           path: reports/*.json
           if-no-files-found: error
           retention-days: 14
+
+  required:
+    name: Полнота проверок CI
+    if: always()
+    needs: [sdk, format, build, clang-tidy, msvc-analysis, coverage, analyze, sca]
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Не считать пропущенные задания успешными
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length == 8 and all(. == "success")' <<< "$RESULTS"
 
   codecov:
     name: Публикация Codecov
