@@ -35,9 +35,9 @@ const UninstallHive hives[] = {
 } // namespace
 
 QList<InstalledProgram> RegistrySoftwareCatalog::programsInHive(QSettings &registry,
-                                                               const QString &path,
-                                                               const QString &architecture,
-                                                               const std::atomic_bool &cancelled)
+                                                                const QString &path,
+                                                                const QString &architecture,
+                                                                const std::atomic_bool &cancelled)
 {
     QList<InstalledProgram> found;
     const QStringList keyNames = registry.childGroups();
@@ -70,7 +70,8 @@ QList<InstalledProgram> RegistrySoftwareCatalog::programs(const std::atomic_bool
             break;
         const QString path = QString::fromLatin1(hive.path);
         QSettings registry(path, QSettings::NativeFormat);
-        all.append(programsInHive(registry, path, QString::fromLatin1(hive.architecture), cancelled));
+        all.append(
+            programsInHive(registry, path, QString::fromLatin1(hive.architecture), cancelled));
     }
     return all;
 }

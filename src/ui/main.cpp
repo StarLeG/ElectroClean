@@ -94,9 +94,8 @@ int main(int argc, char *argv[])
         electroclean::AboutDialog dialog;
         dialog.show();
         QTimer::singleShot(0, &dialog, [&dialog] {
-            QApplication::exit(dialog.isVisible() && dialog.windowTitle() == QStringLiteral("About")
-                                   ? 0
-                                   : 1);
+            QApplication::exit(
+                dialog.isVisible() && dialog.windowTitle() == QStringLiteral("About") ? 0 : 1);
         });
         return QApplication::exec();
     }

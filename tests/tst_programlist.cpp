@@ -285,14 +285,18 @@ void ProgramListTest::model_allColumnsExposeExpectedValues()
     QVERIFY(reset.isValid());
     model.setPrograms({program});
     QCOMPARE(reset.count(), 1);
-    const QStringList headers{QStringLiteral("Имя"), QStringLiteral("Издатель"),
-                              QStringLiteral("Версия"), QStringLiteral("Размер"),
+    const QStringList headers{QStringLiteral("Имя"),         QStringLiteral("Издатель"),
+                              QStringLiteral("Версия"),      QStringLiteral("Размер"),
                               QStringLiteral("Установлена"), QStringLiteral("Путь установки"),
                               QStringLiteral("Разрядность"), QStringLiteral("Отслежено")};
-    const QStringList visible{program.name, program.publisher, program.version,
+    const QStringList visible{program.name,
+                              program.publisher,
+                              program.version,
                               QLocale().formattedDataSize(program.sizeBytes),
-                              QStringLiteral("2024-02-29"), program.installLocation,
-                              program.architecture, QStringLiteral("Да")};
+                              QStringLiteral("2024-02-29"),
+                              program.installLocation,
+                              program.architecture,
+                              QStringLiteral("Да")};
     QCOMPARE(model.columnCount(), headers.size());
     QCOMPARE(model.columnCount(), visible.size());
     for (int column = 0; column < model.columnCount(); ++column) {
@@ -333,7 +337,8 @@ void ProgramListTest::model_boundariesAndUnknownFields()
     QVERIFY(model.programAt(0).has_value());
     QVERIFY(!model.programAt(model.rowCount()).has_value());
     QVERIFY(!rootCell.data(Qt::EditRole).isValid());
-    for (const auto column : {ProgramColumn::Size, ProgramColumn::InstallDate, ProgramColumn::Tracked}) {
+    for (const auto column :
+         {ProgramColumn::Size, ProgramColumn::InstallDate, ProgramColumn::Tracked}) {
         const auto cell = model.index(0, static_cast<int>(column));
         QVERIFY(cell.data().toString().isEmpty());
         QVERIFY(!cell.data(Qt::DecorationRole).isValid());
@@ -377,9 +382,12 @@ void ProgramListTest::sort_usesColumnType_data()
     QTest::addColumn<int>("column");
     QTest::addColumn<QString>("firstName");
     QTest::addColumn<QString>("lastName");
-    QTest::newRow("name") << static_cast<int>(ProgramColumn::Name) << QStringLiteral("Alpha") << QStringLiteral("Zulu");
-    QTest::newRow("date") << static_cast<int>(ProgramColumn::InstallDate) << QStringLiteral("Zulu") << QStringLiteral("Alpha");
-    QTest::newRow("tracked") << static_cast<int>(ProgramColumn::Tracked) << QStringLiteral("Zulu") << QStringLiteral("Alpha");
+    QTest::newRow("name") << static_cast<int>(ProgramColumn::Name) << QStringLiteral("Alpha")
+                          << QStringLiteral("Zulu");
+    QTest::newRow("date") << static_cast<int>(ProgramColumn::InstallDate) << QStringLiteral("Zulu")
+                          << QStringLiteral("Alpha");
+    QTest::newRow("tracked") << static_cast<int>(ProgramColumn::Tracked) << QStringLiteral("Zulu")
+                             << QStringLiteral("Alpha");
 }
 
 void ProgramListTest::sort_usesColumnType()

@@ -39,8 +39,8 @@ public:
      * @return Записи с отображаемым именем, прочитанные до отмены.
      */
     static QList<InstalledProgram> programsInHive(QSettings &registry, const QString &path,
-                                                   const QString &architecture,
-                                                   const std::atomic_bool &cancelled);
+                                                  const QString &architecture,
+                                                  const std::atomic_bool &cancelled);
 
     /**
      * @brief Проверяет принадлежность пути одному из каталогов Uninstall.

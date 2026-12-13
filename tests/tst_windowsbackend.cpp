@@ -28,7 +28,8 @@ private slots:
     void programKey_onlyImmediateChildren()
     {
         const QString root = QStringLiteral(
-            "HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall");
+            "HKEY_LOCAL_"
+            "MACHINE\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall");
         QVERIFY(RegistrySoftwareCatalog::isProgramKey(root + QStringLiteral("\\Example")));
         QVERIFY(!RegistrySoftwareCatalog::isProgramKey(root));
         QVERIFY(!RegistrySoftwareCatalog::isProgramKey(root + QStringLiteral("\\")));
@@ -63,10 +64,12 @@ private slots:
         const QString root = QStringLiteral(
             "HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall");
         std::atomic_bool cancelled{true};
-        QVERIFY(RegistrySoftwareCatalog::programsInHive(hive, root, QStringLiteral("x86"), cancelled)
-                    .isEmpty());
+        QVERIFY(
+            RegistrySoftwareCatalog::programsInHive(hive, root, QStringLiteral("x86"), cancelled)
+                .isEmpty());
         cancelled = false;
-        const auto programs = RegistrySoftwareCatalog::programsInHive(hive, root, QStringLiteral("x86"), cancelled);
+        const auto programs =
+            RegistrySoftwareCatalog::programsInHive(hive, root, QStringLiteral("x86"), cancelled);
         QCOMPARE(hive.group(), QStringLiteral("Uninstall"));
         QCOMPARE(programs.size(), 2);
         for (const auto &program : programs) {

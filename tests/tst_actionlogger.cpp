@@ -106,9 +106,12 @@ private slots:
         QCOMPARE(start.value(QStringLiteral("cat")).toString(), QStringLiteral("session"));
         QCOMPARE(start.value(QStringLiteral("event")).toString(), QStringLiteral("start"));
         QCOMPARE(start.value(QStringLiteral("seq")).toInt(), 1);
-        QCOMPARE(start.value(QStringLiteral("app")).toString(), QCoreApplication::applicationName());
+        QCOMPARE(start.value(QStringLiteral("app")).toString(),
+                 QCoreApplication::applicationName());
         QVERIFY(!start.contains(QStringLiteral("corr")));
-        QVERIFY(QDateTime::fromString(start.value(QStringLiteral("ts")).toString(), Qt::ISODateWithMs).isValid());
+        QVERIFY(
+            QDateTime::fromString(start.value(QStringLiteral("ts")).toString(), Qt::ISODateWithMs)
+                .isValid());
     }
 
     void init()
@@ -120,10 +123,10 @@ private slots:
     void entity_masksSensitiveKeysWithoutChangingInput()
     {
         const QString marker = QStringLiteral("sensitive-test-value");
-        const QStringList keys{QStringLiteral("Password"), QStringLiteral("passwd"),
-                               QStringLiteral("accessToken"), QStringLiteral("clientSecret"),
+        const QStringList keys{QStringLiteral("Password"),      QStringLiteral("passwd"),
+                               QStringLiteral("accessToken"),   QStringLiteral("clientSecret"),
                                QStringLiteral("AUTHORIZATION"), QStringLiteral("apiKey"),
-                               QStringLiteral("API_KEY"), QStringLiteral("Cookie"),
+                               QStringLiteral("API_KEY"),       QStringLiteral("Cookie"),
                                QStringLiteral("sessionId")};
         QJsonObject fields{{QStringLiteral("count"), 3}};
         for (const auto &key : keys)
@@ -138,7 +141,8 @@ private slots:
         const auto &result = rows.last();
         QCOMPARE(rows.first().value(QStringLiteral("corr")).toString(), correlation);
         QCOMPARE(result.value(QStringLiteral("corr")).toString(), correlation);
-        QCOMPARE(result.value(QStringLiteral("seq")).toInt(), rows.first().value(QStringLiteral("seq")).toInt() + 1);
+        QCOMPARE(result.value(QStringLiteral("seq")).toInt(),
+                 rows.first().value(QStringLiteral("seq")).toInt() + 1);
         QCOMPARE(result.value(QStringLiteral("cat")).toString(), QStringLiteral("entity"));
         QCOMPARE(result.value(QStringLiteral("count")).toInt(), 3);
         for (const auto &key : keys) {
@@ -242,15 +246,21 @@ private slots:
         QCOMPARE(snapshots.first().value(QStringLiteral("count")).toInt(), params.size());
         const QString truncated = QString(200, QLatin1Char('x')) + QStringLiteral("…");
         QCOMPARE(params.value(QStringLiteral("settings/title")).toString(), truncated);
-        QCOMPARE(params.value(QStringLiteral("settings/QLabel")).toString(), QStringLiteral("Ready"));
-        QCOMPARE(params.value(QStringLiteral("settings/enabled")).toString(), QStringLiteral("true"));
-        QCOMPARE(params.value(QStringLiteral("settings/choice")).toString(), QStringLiteral("false"));
+        QCOMPARE(params.value(QStringLiteral("settings/QLabel")).toString(),
+                 QStringLiteral("Ready"));
+        QCOMPARE(params.value(QStringLiteral("settings/enabled")).toString(),
+                 QStringLiteral("true"));
+        QCOMPARE(params.value(QStringLiteral("settings/choice")).toString(),
+                 QStringLiteral("false"));
         QCOMPARE(params.value(QStringLiteral("settings/size")).toString(), QStringLiteral("15"));
         QCOMPARE(params.value(QStringLiteral("settings/ratio")).toString(), QStringLiteral("1.25"));
-        QCOMPARE(params.value(QStringLiteral("settings/date")).toString(), date.dateTime().toString(Qt::ISODate));
-        QCOMPARE(params.value(QStringLiteral("settings/group")).toString(), QStringLiteral("Store"));
+        QCOMPARE(params.value(QStringLiteral("settings/date")).toString(),
+                 date.dateTime().toString(Qt::ISODate));
+        QCOMPARE(params.value(QStringLiteral("settings/group")).toString(),
+                 QStringLiteral("Store"));
         QCOMPARE(params.value(QStringLiteral("settings/level")).toString(), QStringLiteral("38"));
-        QCOMPARE(params.value(QStringLiteral("settings/progress")).toString(), QStringLiteral("50"));
+        QCOMPARE(params.value(QStringLiteral("settings/progress")).toString(),
+                 QStringLiteral("50"));
         QCOMPARE(params.value(QStringLiteral("settings/count")).toString(), QStringLiteral("99"));
         QVERIFY(!params.contains(QStringLiteral("settings/scroll")));
         QVERIFY(!params.contains(QStringLiteral("settings/empty")));
@@ -276,13 +286,15 @@ private slots:
         QCOMPARE(clicked.count(), 1);
         const auto clicks = records(QStringLiteral("action"));
         QCOMPARE(clicks.size(), 1);
-        QCOMPARE(clicks.first().value(QStringLiteral("source")).toString(), QStringLiteral("apply (QPushButton) [Apply]"));
+        QCOMPARE(clicks.first().value(QStringLiteral("source")).toString(),
+                 QStringLiteral("apply (QPushButton) [Apply]"));
         QTest::keyClick(&field, Qt::Key_Return);
         QCOMPARE(accepted.count(), 1);
         const auto actions = records(QStringLiteral("action"));
         QVERIFY(actions.size() >= 2);
         QCOMPARE(actions.at(1).value(QStringLiteral("key")).toString(), QStringLiteral("Enter"));
-        QCOMPARE(actions.at(1).value(QStringLiteral("source")).toString(), QStringLiteral("field (QLineEdit)"));
+        QCOMPARE(actions.at(1).value(QStringLiteral("source")).toString(),
+                 QStringLiteral("field (QLineEdit)"));
     }
 
     void capture_changesOnlyAfterTheActionAndOnlyOnce()

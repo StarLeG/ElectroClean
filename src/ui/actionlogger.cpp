@@ -73,9 +73,10 @@ QString ActionLogger::currentCorrelationId()
 
 void ActionLogger::init(const QString &logDirectory)
 {
-    const QString directory = logDirectory.isEmpty()
-                                  ? QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("log"))
-                                  : logDirectory;
+    const QString directory =
+        logDirectory.isEmpty()
+            ? QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("log"))
+            : logDirectory;
     QDir().mkpath(directory);
 
     m_file.setFileName(QDir(directory).filePath(QStringLiteral("session.jsonl")));

@@ -89,7 +89,7 @@ public:
 
     /** @copydoc IPlatformBackend::loadPrograms */
     QList<InstalledProgram> loadPrograms(const std::atomic_bool &cancelled,
-                                        QString &warning) const override
+                                         QString &warning) const override
     {
         warning = QStringLiteral("Часть пакетов недоступна");
         return cancelled ? QList<InstalledProgram>{} : installedPrograms();
@@ -207,7 +207,8 @@ private slots:
         MainWindow window(nullptr, new RegistryFixture);
         auto *table = window.findChild<QTableView *>();
         QTRY_COMPARE(table->model()->rowCount(), 2);
-        QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Часть пакетов недоступна")));
+        QVERIFY(window.statusBar()->currentMessage().contains(
+            QStringLiteral("Часть пакетов недоступна")));
         table->selectRow(0);
         QCOMPARE(table->currentIndex().data().toString(), QStringLiteral("Редактор C++"));
         QSignalSpy loaded(window.findChild<ProgramListLoader *>(), &ProgramListLoader::loaded);
@@ -221,7 +222,8 @@ private slots:
         QVERIFY(text.contains(QStringLiteral("HKCU\\Uninstall\\Editor")));
         QVERIFY(!text.contains(QStringLiteral("HKLM\\Uninstall\\Editor")));
         QVERIFY(text.contains(QStringLiteral("2025-01-02")));
-        QCOMPARE(actions->selectionText(QStringLiteral("Command")), QStringLiteral("remove.exe /x"));
+        QCOMPARE(actions->selectionText(QStringLiteral("Command")),
+                 QStringLiteral("remove.exe /x"));
     }
 
     /** @brief Команды передают каталог и поисковый запрос без запуска браузера или проводника. */
