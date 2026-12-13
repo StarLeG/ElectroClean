@@ -316,4 +316,6 @@ jobs:
           files: ${{ runner.temp }}/lcov-report/coverage.info
           disable_search: true
           use_oidc: true
-          fail_ci_if_error: true
+          # Codecov может быть недоступен или ещё не подключён к репозиторию:
+          # отчёт остаётся артефактом GitHub Actions, сборка при этом не падает.
+          fail_ci_if_error: false
