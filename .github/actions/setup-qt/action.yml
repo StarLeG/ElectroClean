@@ -1,0 +1,32 @@
+name: Подготовить Qt
+description: Установить Qt и системные зависимости для Linux или Windows с MSVC.
+inputs:
+  version:
+    description: Версия Qt
+    required: false
+    default: '6.12.0'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      with:
+        python-version: '3.12'
+    - name: Системные библиотеки и ICU
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        QT_VERSION: ${{ inputs.version }}
+      run: bash ci/linux-qt.sh "$QT_VERSION"
+    - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+      with:
+        version: ${{ inputs.version }}
+        # В Windows Qt 6.11+ использует отдельный каталог для каждого компилятора.
+        aqtsource: ${{ runner.os == 'Windows' && 'git+https://github.com/miurahr/aqtinstall.git@8e4ea786f8a4f9dc578516738a137dec80a0362c' || '' }}
+        aqtversion: '==3.3.0'
+        archives: qtbase qttools qtdeclarative qtsvg
+        setup-python: false
+        cache: false
+    - if: runner.os == 'Windows'
+      uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      with:
+        arch: x64
