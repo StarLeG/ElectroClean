@@ -9,8 +9,11 @@
 #include "programlistmodel.h"
 #include "uninstallkeyreader.h"
 
+#include <QAbstractItemModelTester>
+#include <QLocale>
 #include <QtTest>
 
+/** @brief Проверяет разбор записей и контракт табличной модели с прокси-фильтром. */
 class ProgramListTest : public QObject
 {
     Q_OBJECT
@@ -75,6 +78,20 @@ private slots:
         QCOMPARE(program->iconPath, QStringLiteral("C:/Test/icon.dll,-5"));
         QCOMPARE(program->group, electroclean::ProgramGroup::System);
     }
+
+    /** @brief Заголовки, формат отображения и исходные значения для сортировки. */
+    void model_allColumnsExposeExpectedValues();
+
+    /** @brief У пустой строки нет выдуманных дат и размеров; модель плоская. */
+    void model_boundariesAndUnknownFields();
+
+    /** @brief Повтор эквивалентного фильтра не меняет число строк и не сбрасывает модель. */
+    void filter_matchesVersionAndIgnoresRedundantChanges();
+
+    /** @brief Набор столбцов с разными типами сравнения. */
+    void sort_usesColumnType_data();
+    /** @brief Прямая и обратная сортировка меняют порядок строк только в прокси. */
+    void sort_usesColumnType();
 
     /** @brief Фильтр сужает список по мере ввода и не трогает другие группы. */
     void filterNarrowsByTextAndGroup();
@@ -247,6 +264,145 @@ void ProgramListTest::sortsSizeNumerically()
     const QModelIndex firstName =
         proxy.index(0, static_cast<int>(electroclean::ProgramColumn::Name));
     QCOMPARE(proxy.data(firstName).toString(), QStringLiteral("Большая"));
+}
+
+void ProgramListTest::model_allColumnsExposeExpectedValues()
+{
+    using electroclean::ProgramColumn;
+    electroclean::InstalledProgram program;
+    program.name = QStringLiteral("Редактор");
+    program.publisher = QStringLiteral("Издательство");
+    program.version = QStringLiteral("2.8");
+    program.sizeBytes = 5LL * 1024 * 1024 * 1024;
+    program.installDate = QDate(2024, 2, 29);
+    program.installLocation = QStringLiteral("C:/Tools");
+    program.architecture = QStringLiteral("x64");
+    program.isTracked = true;
+
+    electroclean::ProgramListModel model;
+    QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+    QSignalSpy reset(&model, &QAbstractItemModel::modelReset);
+    QVERIFY(reset.isValid());
+    model.setPrograms({program});
+    QCOMPARE(reset.count(), 1);
+    const QStringList headers{QStringLiteral("Имя"), QStringLiteral("Издатель"),
+                              QStringLiteral("Версия"), QStringLiteral("Размер"),
+                              QStringLiteral("Установлена"), QStringLiteral("Путь установки"),
+                              QStringLiteral("Разрядность"), QStringLiteral("Отслежено")};
+    const QStringList visible{program.name, program.publisher, program.version,
+                              QLocale().formattedDataSize(program.sizeBytes),
+                              QStringLiteral("2024-02-29"), program.installLocation,
+                              program.architecture, QStringLiteral("Да")};
+    QCOMPARE(model.columnCount(), headers.size());
+    QCOMPARE(model.columnCount(), visible.size());
+    for (int column = 0; column < model.columnCount(); ++column) {
+        QCOMPARE(model.headerData(column, Qt::Horizontal).toString(), headers.at(column));
+        QCOMPARE(model.index(0, column).data().toString(), visible.at(column));
+    }
+    const auto raw = [&model](ProgramColumn column) {
+        return model.index(0, static_cast<int>(column)).data(Qt::UserRole);
+    };
+    QCOMPARE(raw(ProgramColumn::Size), QVariant::fromValue(program.sizeBytes));
+    QCOMPARE(raw(ProgramColumn::InstallDate), QVariant::fromValue(program.installDate));
+    QCOMPARE(raw(ProgramColumn::Tracked), QVariant::fromValue(true));
+    QVERIFY(!raw(ProgramColumn::Publisher).isValid());
+    QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+    QVERIFY(changed.isValid());
+    model.setDefaultIcons(QStringLiteral("default"), QStringLiteral("tracked"));
+    QCOMPARE(changed.count(), 1);
+    const auto arguments = changed.first();
+    QCOMPARE(arguments.at(0).toModelIndex(), model.index(0, 0));
+    QCOMPARE(arguments.at(1).toModelIndex(), model.index(0, model.columnCount() - 1));
+    QCOMPARE(arguments.at(2).value<QList<int>>(), QList<int>{Qt::DecorationRole});
+}
+
+void ProgramListTest::model_boundariesAndUnknownFields()
+{
+    using electroclean::ProgramColumn;
+    electroclean::ProgramListModel model;
+    QVERIFY(!model.programAt(0).has_value());
+    QVERIFY(!model.data(QModelIndex()).isValid());
+    QVERIFY(!model.headerData(0, Qt::Vertical).isValid());
+    QVERIFY(!model.headerData(0, Qt::Horizontal, Qt::EditRole).isValid());
+    QVERIFY(!model.headerData(model.columnCount(), Qt::Horizontal).isValid());
+    model.setPrograms({electroclean::InstalledProgram{}});
+    const auto rootCell = model.index(0, 0);
+    QCOMPARE(model.rowCount(rootCell), 0);
+    QCOMPARE(model.columnCount(rootCell), 0);
+    QVERIFY(!model.programAt(-1).has_value());
+    QVERIFY(model.programAt(0).has_value());
+    QVERIFY(!model.programAt(model.rowCount()).has_value());
+    QVERIFY(!rootCell.data(Qt::EditRole).isValid());
+    for (const auto column : {ProgramColumn::Size, ProgramColumn::InstallDate, ProgramColumn::Tracked}) {
+        const auto cell = model.index(0, static_cast<int>(column));
+        QVERIFY(cell.data().toString().isEmpty());
+        QVERIFY(!cell.data(Qt::DecorationRole).isValid());
+    }
+    const QPersistentModelIndex persistent(rootCell);
+    model.setPrograms({});
+    QVERIFY(!persistent.isValid());
+    QCOMPARE(model.rowCount(), 0);
+}
+
+void ProgramListTest::filter_matchesVersionAndIgnoresRedundantChanges()
+{
+    electroclean::InstalledProgram editor;
+    editor.name = QStringLiteral("Редактор");
+    editor.version = QStringLiteral("2.1 Beta");
+    electroclean::InstalledProgram other;
+    other.name = QStringLiteral("Проигрыватель");
+    electroclean::ProgramListModel model;
+    model.setPrograms({other, editor});
+    electroclean::ProgramFilterProxy proxy;
+    proxy.setSourceModel(&model);
+    QCOMPARE(proxy.rowCount(), 2);
+    proxy.setFilterText(QStringLiteral("  BETA  "));
+    QCOMPARE(proxy.rowCount(), 1);
+    QCOMPARE(proxy.mapToSource(proxy.index(0, 0)), model.index(1, 0));
+    QSignalSpy removed(&proxy, &QAbstractItemModel::rowsRemoved);
+    QSignalSpy reset(&proxy, &QAbstractItemModel::modelReset);
+    QVERIFY(removed.isValid() && reset.isValid());
+    proxy.setFilterText(QStringLiteral("beta"));
+    proxy.setGroup(electroclean::ProgramGroup::Applications);
+    QCOMPARE(removed.count(), 0);
+    QCOMPARE(reset.count(), 0);
+    proxy.setFilterText(QStringLiteral("missing"));
+    QCOMPARE(removed.count(), 1);
+    QCOMPARE(proxy.rowCount(), 0);
+}
+
+void ProgramListTest::sort_usesColumnType_data()
+{
+    using electroclean::ProgramColumn;
+    QTest::addColumn<int>("column");
+    QTest::addColumn<QString>("firstName");
+    QTest::addColumn<QString>("lastName");
+    QTest::newRow("name") << static_cast<int>(ProgramColumn::Name) << QStringLiteral("Alpha") << QStringLiteral("Zulu");
+    QTest::newRow("date") << static_cast<int>(ProgramColumn::InstallDate) << QStringLiteral("Zulu") << QStringLiteral("Alpha");
+    QTest::newRow("tracked") << static_cast<int>(ProgramColumn::Tracked) << QStringLiteral("Zulu") << QStringLiteral("Alpha");
+}
+
+void ProgramListTest::sort_usesColumnType()
+{
+    QFETCH(int, column);
+    QFETCH(QString, firstName);
+    QFETCH(QString, lastName);
+    electroclean::InstalledProgram first;
+    first.name = QStringLiteral("Alpha");
+    first.installDate = QDate(2025, 4, 1);
+    first.isTracked = true;
+    electroclean::InstalledProgram second;
+    second.name = QStringLiteral("Zulu");
+    second.installDate = QDate(2025, 1, 3);
+    electroclean::ProgramListModel model;
+    model.setPrograms({second, first});
+    electroclean::ProgramFilterProxy proxy;
+    proxy.setSourceModel(&model);
+    proxy.sort(column, Qt::AscendingOrder);
+    QCOMPARE(proxy.index(0, 0).data().toString(), firstName);
+    proxy.sort(column, Qt::DescendingOrder);
+    QCOMPARE(proxy.index(0, 0).data().toString(), lastName);
+    QCOMPARE(model.index(0, 0).data().toString(), second.name);
 }
 
 QTEST_MAIN(ProgramListTest)

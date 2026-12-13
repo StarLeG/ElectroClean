@@ -61,6 +61,20 @@ qt_add_executable(tst_integration_catalog tst_integration_catalog.cpp)
 target_link_libraries(tst_integration_catalog PRIVATE ElectroClean::ui Qt6::Test)
 add_test(NAME integration_catalog COMMAND tst_integration_catalog)
 
+qt_add_executable(tst_actionlogger tst_actionlogger.cpp)
+target_link_libraries(tst_actionlogger PRIVATE ElectroClean::ui Qt6::Test)
+add_test(NAME actionlogger COMMAND tst_actionlogger)
+
+if(TARGET electroclean-cli)
+    add_test(NAME cli_info COMMAND electroclean-cli)
+    add_test(NAME cli_version COMMAND electroclean-cli --version)
+    set_tests_properties(cli_info cli_version PROPERTIES
+        PASS_REGULAR_EXPRESSION "electroclean-cli ${PROJECT_VERSION}")
+endif()
+
+add_test(NAME gui_startup COMMAND electroclean --about --check-startup)
+set_tests_properties(gui_startup PROPERTIES TIMEOUT 20)
+
 if(WIN32)
     qt_add_executable(tst_appxcatalog tst_appxcatalog.cpp)
     target_link_libraries(tst_appxcatalog PRIVATE ElectroClean::platform Qt6::Test)

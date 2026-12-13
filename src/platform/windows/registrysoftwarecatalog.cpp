@@ -32,17 +32,14 @@ const UninstallHive hives[] = {
     {"HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", "x64"},
 };
 
-/**
- * @brief Читает программы из одной ветки Uninstall.
- * @param[in] hive Описание ветки.
- * @param[in] cancelled Запрос завершить обход.
- * @return Найденные в ветке программы.
- */
-QList<InstalledProgram> programsInHive(const UninstallHive &hive, const std::atomic_bool &cancelled)
+} // namespace
+
+QList<InstalledProgram> RegistrySoftwareCatalog::programsInHive(QSettings &registry,
+                                                               const QString &path,
+                                                               const QString &architecture,
+                                                               const std::atomic_bool &cancelled)
 {
     QList<InstalledProgram> found;
-
-    QSettings registry(QString::fromLatin1(hive.path), QSettings::NativeFormat);
     const QStringList keyNames = registry.childGroups();
     for (const QString &keyName : keyNames) {
         if (cancelled)
@@ -56,9 +53,8 @@ QList<InstalledProgram> programsInHive(const UninstallHive &hive, const std::ato
 
         registry.endGroup();
 
-        if (auto program = programFromUninstallValues(keyName, values,
-                                                      QString::fromLatin1(hive.architecture))) {
-            program->registryPath = QString::fromLatin1(hive.path) + QLatin1Char('\\') + keyName;
+        if (auto program = programFromUninstallValues(keyName, values, architecture)) {
+            program->registryPath = path + QLatin1Char('\\') + keyName;
             found.append(*program);
         }
     }
@@ -66,15 +62,15 @@ QList<InstalledProgram> programsInHive(const UninstallHive &hive, const std::ato
     return found;
 }
 
-} // namespace
-
 QList<InstalledProgram> RegistrySoftwareCatalog::programs(const std::atomic_bool &cancelled) const
 {
     QList<InstalledProgram> all;
     for (const UninstallHive &hive : hives) {
         if (cancelled)
             break;
-        all.append(programsInHive(hive, cancelled));
+        const QString path = QString::fromLatin1(hive.path);
+        QSettings registry(path, QSettings::NativeFormat);
+        all.append(programsInHive(registry, path, QString::fromLatin1(hive.architecture), cancelled));
     }
     return all;
 }

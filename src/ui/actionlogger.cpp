@@ -71,12 +71,14 @@ QString ActionLogger::currentCorrelationId()
     return t_currentCorrelation;
 }
 
-void ActionLogger::init()
+void ActionLogger::init(const QString &logDirectory)
 {
-    const QString directory = QCoreApplication::applicationDirPath() + QStringLiteral("/log");
+    const QString directory = logDirectory.isEmpty()
+                                  ? QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("log"))
+                                  : logDirectory;
     QDir().mkpath(directory);
 
-    m_file.setFileName(directory + QStringLiteral("/session.jsonl"));
+    m_file.setFileName(QDir(directory).filePath(QStringLiteral("session.jsonl")));
     // Журнал затирается при каждом запуске: это протокол одной сессии.
     if (!m_file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
         qWarning("ActionLogger: не удалось открыть %s", qUtf8Printable(m_file.fileName()));
