@@ -12,7 +12,9 @@ qt_add_library(
     programlistloader.h
     programlistloader.cpp
     actionlogger.h
-    actionlogger.cpp)
+    actionlogger.cpp
+    removalwizarddialog.h
+    removalwizarddialog.cpp)
 
 add_library(ElectroClean::ui ALIAS electroclean_ui)
 

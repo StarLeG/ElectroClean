@@ -52,6 +52,10 @@ public:
      */
     static QUrl searchUrl(const QString &name);
 
+signals:
+    /** @brief Испускается, если мастер удаления изменил список программ. */
+    void programListChanged();
+
 private:
     /** @brief Возвращает записи, отсортированные по положению в таблице. */
     QList<InstalledProgram> selection() const;
@@ -63,6 +67,11 @@ private:
     void openFolder();
     /** @brief Запрашивает подтверждение перед запуском редактора реестра. */
     void openRegistry();
+    /**
+     * @brief Открывает мастер удаления для одной выбранной программы.
+     * @param[in] force true — не запускать штатный деинсталлятор.
+     */
+    void removeProgram(bool force);
 
     QTableView *m_table;
     ProgramFilterProxy *m_proxy;
@@ -74,6 +83,8 @@ private:
     QAction *m_folder;
     QAction *m_registry;
     QAction *m_search;
+    QAction *m_uninstall;
+    QAction *m_forceUninstall;
 };
 
 } // namespace electroclean

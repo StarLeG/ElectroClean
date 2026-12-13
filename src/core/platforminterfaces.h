@@ -14,6 +14,7 @@
 #define ELECTROCLEAN_CORE_PLATFORMINTERFACES_H
 
 #include <atomic>
+#include <functional>
 
 #include <QDate>
 #include <QList>
@@ -168,7 +169,54 @@ struct Leftover
 {
     QString path; /**< Путь к файлу, каталогу или ветке реестра. */
     MatchConfidence confidence = MatchConfidence::Low; /**< Уверенность сопоставления. */
-    QString reason; /**< Почему остаток сочтён принадлежащим программе. */
+    QString reason;            /**< Почему остаток сочтён принадлежащим программе. */
+    bool isRelated = false;    /**< Найден хотя бы слабый признак принадлежности программе. */
+    QString registryValueName; /**< Имя значения, если остаток — значение в ключе реестра. */
+};
+
+/**
+ * @brief Сообщает о ходе поиска остатков.
+ *
+ * Параметры вызова: источник или путь, который обрабатывается сейчас, число уже
+ * пройденных источников и общее их число. Нулевое общее число означает, что
+ * объём работы ещё неизвестен. Обратный вызов выполняется в потоке сканера.
+ */
+using LeftoverScanProgress = std::function<void(const QString &source, int completed, int total)>;
+
+/**
+ * @brief Процесс, запущенный с диска.
+ */
+struct ProgramProcess
+{
+    qint64 processId = 0;   /**< Идентификатор процесса в системе. */
+    QString name;           /**< Имя исполняемого файла, например "app.exe". */
+    QString executablePath; /**< Полный путь к исполняемому файлу, если доступен. */
+};
+
+/**
+ * @brief Поиск и завершение процессов конкретной платформы.
+ *
+ * Реализация перечисляет процессы без запроса прав администратора: для чужих
+ * процессов путь может быть недоступен, тогда остаётся только имя.
+ */
+class IProcessManager
+{
+public:
+    virtual ~IProcessManager() = default;
+
+    /**
+     * @brief Перечисляет запущенные процессы.
+     * @return Процессы в порядке, данном системой; недоступные поля пусты.
+     */
+    virtual QList<ProgramProcess> processes() const = 0;
+
+    /**
+     * @brief Принудительно завершает процесс.
+     * @param[in] processId Идентификатор процесса.
+     * @param[out] error Причина отказа.
+     * @return true, если процесс завершён или уже завершился.
+     */
+    virtual bool terminate(qint64 processId, QString &error) = 0;
 };
 
 /**
@@ -185,6 +233,24 @@ public:
      * @return Найденные остатки; пустой список, если ничего не найдено.
      */
     virtual QList<Leftover> scan(const InstalledProgram &program) const = 0;
+
+    /**
+     * @brief Ищет остатки с возможностью отмены и сообщением о ходе работы.
+     *
+     * Базовая реализация отмену игнорирует и вызывает обычный scan(), поэтому
+     * сканер, которому важны прогресс и отмена, переопределяет этот метод.
+     * @param[in] program Программа, чьи следы нужно найти.
+     * @param[in] cancelled Запрос отмены; проверяется между источниками и записями.
+     * @param[in] progress Обратный вызов о начале обработки очередного источника.
+     * @return Найденные остатки; при отмене — уже найденное.
+     */
+    virtual QList<Leftover> scan(const InstalledProgram &program, const std::atomic_bool &cancelled,
+                                 const LeftoverScanProgress &progress) const
+    {
+        Q_UNUSED(cancelled)
+        Q_UNUSED(progress)
+        return scan(program);
+    }
 };
 
 } // namespace electroclean

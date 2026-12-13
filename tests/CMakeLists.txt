@@ -43,6 +43,48 @@ qt_add_executable(tst_actionlogger tst_actionlogger.cpp)
 target_link_libraries(tst_actionlogger PRIVATE ElectroClean::ui Qt6::Test)
 add_test(NAME actionlogger COMMAND tst_actionlogger)
 
+qt_add_executable(tst_processmatching tst_processmatching.cpp)
+target_link_libraries(tst_processmatching PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME processmatching COMMAND tst_processmatching)
+
+qt_add_executable(tst_uninstallrunner tst_uninstallrunner.cpp)
+target_link_libraries(tst_uninstallrunner PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME uninstallrunner COMMAND tst_uninstallrunner)
+
+qt_add_executable(tst_removalexport tst_removalexport.cpp)
+target_link_libraries(tst_removalexport PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME removalexport COMMAND tst_removalexport)
+
+qt_add_executable(tst_leftovertreemodel tst_leftovertreemodel.cpp)
+target_link_libraries(tst_leftovertreemodel PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME leftovertreemodel COMMAND tst_leftovertreemodel)
+
+if(WIN32 OR UNIX)
+    qt_add_executable(tst_processmanager tst_processmanager.cpp)
+    target_link_libraries(tst_processmanager PRIVATE ElectroClean::platform Qt6::Test)
+    add_test(NAME processmanager COMMAND tst_processmanager)
+endif()
+
+qt_add_executable(tst_protectedlocations tst_protectedlocations.cpp)
+target_link_libraries(tst_protectedlocations PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME protectedlocations COMMAND tst_protectedlocations)
+
+qt_add_executable(tst_leftovermatcher tst_leftovermatcher.cpp)
+target_link_libraries(tst_leftovermatcher PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME leftovermatcher COMMAND tst_leftovermatcher)
+
+qt_add_executable(tst_integration_leftovermatching tst_integration_leftovermatching.cpp)
+target_link_libraries(tst_integration_leftovermatching PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME integration_leftovermatching COMMAND tst_integration_leftovermatching)
+
+qt_add_executable(tst_leftoverremover tst_leftoverremover.cpp)
+target_link_libraries(tst_leftoverremover PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME leftoverremover COMMAND tst_leftoverremover)
+
+qt_add_executable(tst_integration_removalwizard tst_integration_removalwizard.cpp)
+target_link_libraries(tst_integration_removalwizard PRIVATE ElectroClean::ui Qt6::Test)
+add_test(NAME integration_removalwizard COMMAND tst_integration_removalwizard)
+
 if(TARGET electroclean-cli)
     add_test(NAME cli_info COMMAND electroclean-cli)
     add_test(NAME cli_version COMMAND electroclean-cli --version)
@@ -61,6 +103,14 @@ if(WIN32)
     qt_add_executable(tst_windowsbackend tst_windowsbackend.cpp)
     target_link_libraries(tst_windowsbackend PRIVATE ElectroClean::platform Qt6::Gui Qt6::Test)
     add_test(NAME windowsbackend COMMAND tst_windowsbackend)
+
+    qt_add_executable(tst_leftoverscanner tst_leftoverscanner.cpp)
+    target_link_libraries(tst_leftoverscanner PRIVATE ElectroClean::platform Qt6::Test)
+    add_test(NAME leftoverscanner COMMAND tst_leftoverscanner)
+
+    qt_add_executable(tst_removalbackends tst_removalbackends.cpp)
+    target_link_libraries(tst_removalbackends PRIVATE ElectroClean::platform Qt6::Test)
+    add_test(NAME removalbackends COMMAND tst_removalbackends)
 endif()
 
 # Не зависим от PATH терминала и набора плагинов рядом с развёрнутым exe.

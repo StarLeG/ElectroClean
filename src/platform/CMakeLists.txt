@@ -12,10 +12,24 @@ if(WIN32)
         windows/windowsbackend.cpp
         windows/uninstallkeyreader.h
         windows/uninstallkeyreader.cpp
+        windows/registrypaths.h
+        windows/registrypaths.cpp
+        windows/leftoverscanner.h
+        windows/leftoverscanner.cpp
+        windows/removalbackends.h
+        windows/removalbackends.cpp
+        windows/processmanager.h
+        windows/processmanager.cpp
         windows/registrysoftwarecatalog.h
         windows/registrysoftwarecatalog.cpp)
 elseif(UNIX)
-    list(APPEND ELECTROCLEAN_PLATFORM_SOURCES linux/linuxbackend.h linux/linuxbackend.cpp)
+    list(
+        APPEND
+        ELECTROCLEAN_PLATFORM_SOURCES
+        linux/linuxbackend.h
+        linux/linuxbackend.cpp
+        linux/processmanager.h
+        linux/processmanager.cpp)
 endif()
 
 qt_add_library(electroclean_platform STATIC ${ELECTROCLEAN_PLATFORM_SOURCES})
