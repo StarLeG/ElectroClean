@@ -61,7 +61,7 @@ bool ProgramFilterProxy::filterAcceptsRow(int sourceRow, const QModelIndex &sour
         return true;
 
     const auto contains = [this](const QString &field) {
-        return field.toLower().contains(m_filterText);
+        return field.contains(m_filterText, Qt::CaseInsensitive);
     };
     return contains(program->name) || contains(program->publisher) || contains(program->version);
 }

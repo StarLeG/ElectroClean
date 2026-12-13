@@ -1,0 +1,36 @@
+name: Qt SDK
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-sdk:
+    name: Qt Linux ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['6.5.11', '6.12.0']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Подготовить сборку Qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential ninja-build libfontconfig1-dev libsqlite3-dev libgl1-mesa-dev libssl-dev
+      - name: Собрать Qt Core, Widgets и LinguistTools
+        env:
+          QT_VERSION: ${{ matrix.version }}
+        run: bash ci/linux-qt.sh "$QT_VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qt-linux-${{ matrix.version }}
+          path: ${{ runner.temp }}/qt.tar
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true

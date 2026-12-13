@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Дополняет CycloneDX библиотеками и сборочными инструментами без манифеста."""
 
-import importlib.metadata
 import json
 import os
 import re
@@ -38,23 +37,23 @@ def main():
         raise ValueError('Invalid Qt version')
     supplement(bom, 'qt', qt_version, f'pkg:generic/qt@{qt_version}',
                f'cpe:2.3:a:qt:qt:{qt_version}:*:*:*:*:*:*:*')
-    icu = Path(os.environ['ICU_PREFIX'])
-    header = (icu / 'include/unicode/uvernum.h').read_text(encoding='utf-8')
-    version = re.search(r'#\s*define\s+U_ICU_VERSION\s+"([0-9.]+)"', header)
-    if not version or not list((icu / 'lib').glob('libicuuc.so.*')):
-        raise ValueError('ICU not installed')
-    icu_version = version.group(1)
-    supplement(bom, 'icu', icu_version, f'pkg:generic/icu@{icu_version}',
-               f'cpe:2.3:a:icu-project:international_components_for_unicode:{icu_version}:*:*:*:*:*:*:*')
+    windows = Path('inventory/windows')
+    win_version = (windows / 'qt-version.txt').read_text(encoding='utf-8-sig').strip()
+    if not re.fullmatch(r'\d+\.\d+\.\d+', win_version):
+        raise ValueError('Windows Qt version missing')
+    supplement(bom, 'qt', win_version, f'pkg:generic/qt@{win_version}',
+               f'cpe:2.3:a:qt:qt:{win_version}:*:*:*:*:*:*:*')
+    packages = (windows / 'requirements.txt').read_text(encoding='utf-8-sig').splitlines()
+    versions = {name.lower(): version for name, version in (line.split('==', 1) for line in packages)}
     for package in ('aqtinstall', 'py7zr'):
-        installed = importlib.metadata.version(package)
+        installed = versions[package]
         supplement(bom, package, installed, f'pkg:pypi/{package}@{installed}')
     for binary in ('cmake', 'ninja'):
         output = subprocess.check_output([binary, '--version'], text=True).splitlines()[0]
         installed = output.split()[-1]
         supplement(bom, binary, installed, f'pkg:generic/{binary}@{installed}')
     path.write_text(json.dumps(bom, indent=2) + '\n', encoding='utf-8')
-    print('CycloneDX:', len(bom['components']), 'components, Qt', qt_version, 'ICU', icu_version)
+    print('CycloneDX:', len(bom['components']), 'components, Qt Linux:', qt_version, 'Windows:', win_version)
 
 
 if __name__ == '__main__':

@@ -1,30 +1,49 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Установка ICU только для инструментов соответствующего комплекта Qt.
+# Предсобранным комплектам Linux нужны старые ICU ABI. Для тестов собираем
+# две закреплённые версии Qt без ICU и с поддержкой offscreen.
 set -euo pipefail
-sudo apt-get update
-sudo apt-get install -y --no-install-recommends ninja-build build-essential \
-  libgl1-mesa-dev libegl1 libfontconfig1 libfreetype6 libdbus-1-3 \
-  libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-  libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-randr0 \
-  libxcb-xfixes0 libxcb-sync1 libxcb-xinerama0 libxcb-xkb1 \
-  libx11-xcb1 libxi6 libsm6 libice6 libicu-dev
 case "$1" in
-  6.5.*) version=56.2; sha=187faf495133f4cffa22d626896e7288f43d342e6af5eb8b214a1bf37bad51a6 ;;
-  6.12.*) version=73.2; sha=818a80712ed3caacd9b652305e01afc7fa167e6f2e94996da44b90c2ab604ce1 ;;
+  6.5.11)
+    base=7665dfdb34a61b137dd369ac8eb090e51542ee4a
+    tools=b076da8d0416940dc3a2a5bf38cea0e3ad1c08bc ;;
+  6.12.0)
+    base=025bdad181de241e81bf853c8a2d7bf3d19261a9
+    tools=613a6fbf0a7998010ab2fda260b64066d66a021d ;;
   *) printf 'Неизвестный комплект Qt: %s\n' "$1" >&2; exit 1 ;;
 esac
-work=$(mktemp -d "${RUNNER_TEMP:?}/icu.XXXXXX")
-url="https://github.com/unicode-org/icu/releases/download/release-${version//./-}/icu4c-${version//./_}-src.tgz"
-curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$url" -o "$work/icu.tgz"
-python3 -I ci/gates.py digest "$work/icu.tgz" "$sha"
-tar -xzf "$work/icu.tgz" -C "$work"
-mkdir "$work/build"
-(
-  cd "$work/build"
-  "$work/icu/source/configure" --prefix="$work/prefix" --disable-tests --disable-samples
-  make -j"$(nproc)"
-  make install
-)
-printf 'LD_LIBRARY_PATH=%s\n' "$work/prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
-printf 'ICU_PREFIX=%s\n' "$work/prefix" >> "$GITHUB_ENV"
+work=$(mktemp -d "${RUNNER_TEMP:?}/sdk.XXXXXX")
+prefix="$work/qt"
+fetch_module() {
+  local name=$1 sha=$2
+  git init -q "$work/$name"
+  git -C "$work/$name" fetch -q --depth=1 "https://github.com/qt/$name.git" "$sha"
+  test "$(git -C "$work/$name" rev-parse FETCH_HEAD)" = "$sha"
+  git -C "$work/$name" checkout -q --detach "$sha"
+}
+fetch_module qtbase "$base"
+fetch_module qttools "$tools"
+options=(-G Ninja -DCMAKE_BUILD_TYPE=Release '-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG'
+         -DCMAKE_INSTALL_PREFIX="$prefix" -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF
+         -DQT_BUILD_BENCHMARKS=OFF -DQT_BUILD_DOCS=OFF)
+cmake -S "$work/qtbase" -B "$work/base-build" "${options[@]}" \
+  -DFEATURE_icu=OFF -DFEATURE_opengl=OFF -DFEATURE_xcb=OFF -DFEATURE_dbus=OFF \
+  -DFEATURE_printsupport=OFF -DFEATURE_gtk3=OFF -DFEATURE_glib=OFF \
+  -DFEATURE_system_sqlite=ON -DFEATURE_sql_sqlite=ON
+cmake --build "$work/base-build" --parallel "$(nproc)" --target install
+cmake -S "$work/qttools" -B "$work/tools-build" "${options[@]}" \
+  -DCMAKE_PREFIX_PATH="$prefix" -DFEATURE_linguist=ON -DFEATURE_clang=OFF \
+  -DFEATURE_designer=OFF -DFEATURE_assistant=OFF -DFEATURE_pixeltool=OFF \
+  -DFEATURE_qtdiag=OFF -DFEATURE_qtplugininfo=OFF -DFEATURE_qev=OFF
+cmake --build "$work/tools-build" --parallel "$(nproc)" --target install
+test "$("$prefix/bin/qmake" -query QT_VERSION)" = "$1"
+"$prefix/bin/lrelease" -version
+if readelf -d "$prefix/lib/libQt6Core.so.6" | grep 'NEEDED.*libicu'; then
+  echo 'В сборке осталась зависимость от ICU' >&2
+  exit 1
+fi
+mkdir -p "$prefix/licenses/qtbase" "$prefix/licenses/qttools"
+cp -r "$work/qtbase/LICENSES/." "$prefix/licenses/qtbase/"
+cp -r "$work/qttools/LICENSES/." "$prefix/licenses/qttools/"
+printf 'https://github.com/qt/qtbase/tree/%s\nhttps://github.com/qt/qttools/tree/%s\n' "$base" "$tools" > "$prefix/licenses/sources.txt"
+tar -C "$work" -cf "$RUNNER_TEMP/qt.tar" qt

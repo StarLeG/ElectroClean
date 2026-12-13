@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,6 +21,9 @@ env:
   CTEST_NO_TESTS_ACTION: error
 
 jobs:
+  sdk:
+    uses: ./.github/workflows/qt-sdk.yml
+
   format:
     name: Форматирование
     runs-on: ubuntu-latest
@@ -39,6 +44,7 @@ jobs:
           git diff --exit-code
 
   build:
+    needs: sdk
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -61,7 +67,7 @@ jobs:
           - name: Linux / GCC / Qt 6.5
             os: ubuntu-latest
             preset: linux-gcc
-            qt: '6.5.3'
+            qt: '6.5.11'
           - name: Linux / ASan + UBSan
             os: ubuntu-latest
             preset: linux-asan
@@ -70,13 +76,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-qt
+      - uses: $/.github/actions/setup-qt
         with:
           version: ${{ matrix.qt }}
       - name: Конфигурация и сборка
+        shell: bash
+        env:
+          PRESET: ${{ matrix.preset }}
         run: |
-          cmake --preset ${{ matrix.preset }} "-DCMAKE_PREFIX_PATH=${{ env.QT_ROOT_DIR }}"
-          cmake --build --preset ${{ matrix.preset }} --parallel
+          cmake --preset "$PRESET" "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+          cmake --build --preset "$PRESET" --parallel
       - name: Тесты
         env:
           ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
@@ -84,6 +93,7 @@ jobs:
         run: ctest --preset ${{ matrix.preset }} --no-tests=error --timeout 120
 
   clang-tidy:
+    needs: sdk
     name: clang-tidy
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -91,7 +101,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-qt
+      - uses: $/.github/actions/setup-qt
       - name: Собрать moc и выбрать исходники этой платформы
         shell: bash
         run: |
@@ -116,7 +126,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-qt
+      - uses: $/.github/actions/setup-qt
+      - name: Зафиксировать версии установщика и зависимостей Windows
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Path inventory | Out-Null
+          python -m pip list --format=freeze | Set-Content -Encoding utf8 inventory/requirements.txt
+          qmake -query QT_VERSION | Set-Content -Encoding utf8 inventory/qt-version.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-dependencies
+          path: inventory/*.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Анализировать приложение, включая WinRT и реестр
         shell: pwsh
         run: |
@@ -124,6 +147,7 @@ jobs:
           cmake --build --preset windows-msvc --target electroclean electroclean-cli --parallel 3
 
   coverage:
+    needs: sdk
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -139,7 +163,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-qt
+      - uses: $/.github/actions/setup-qt
       - name: Покрытие GCC и проверка порогов
         if: runner.os == 'Linux'
         run: bash ci/coverage-linux.sh
@@ -153,6 +177,105 @@ jobs:
         with:
           name: coverage-${{ runner.os }}
           path: reports/coverage.*
+          if-no-files-found: error
+          retention-days: 14
+
+  analyze:
+    needs: sdk
+    name: ${{ matrix.name }}
+    permissions:
+      contents: read
+      security-events: write
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Анализ C++
+            os: ubuntu-latest
+            preset: linux-gcc
+          - name: Анализ C++ (Windows)
+            os: windows-latest
+            preset: windows-msvc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-qt
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: c-cpp
+          build-mode: manual
+      - name: Полная сборка для CodeQL
+        shell: bash
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          cmake --preset "$PRESET" "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+          cmake --build --preset "$PRESET" --parallel
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:c-cpp/os:${{ runner.os }}
+          output: ${{ runner.temp }}/sarif
+      - name: Блокировать HIGH и CRITICAL
+        run: python -I ci/gates.py sarif "${{ runner.temp }}/sarif"
+      - name: Сохранить результат анализа
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-${{ runner.os }}
+          path: ${{ runner.temp }}/sarif/*.sarif
+          if-no-files-found: error
+          retention-days: 7
+
+  sca:
+    needs: [sdk, msvc-analysis]
+    name: SBOM и SCA / Qt ${{ matrix.qt }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        qt: ['6.12.0', '6.5.11']
+    env:
+      SYFT_CHECK_FOR_APP_UPDATE: 'false'
+      GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-qt
+        with:
+          version: ${{ matrix.qt }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-dependencies
+          path: inventory/windows
+      - name: Установить Syft и Grype
+        run: bash ci/tools.sh syft grype
+      - name: Инвентаризировать приложение, Qt и зависимости сборки
+        shell: bash
+        run: |
+          cmake --preset linux-gcc -DELECTROCLEAN_BUILD_TESTS=OFF
+          cmake --build --preset linux-gcc --parallel
+          mkdir -p inventory/bin reports
+          cp build/linux-gcc/src/ui/electroclean build/linux-gcc/src/cli/electroclean-cli inventory/bin/
+          cp -a "$QT_ROOT_DIR/lib" inventory/qt
+          cp ci/format-requirements.txt inventory/requirements.txt
+          syft scan dir:inventory -o cyclonedx-json=reports/sbom.cdx.json
+          python -I ci/inventory.py reports/sbom.cdx.json
+          python -I ci/gates.py inventory reports/sbom.cdx.json qt aqtinstall py7zr cmake ninja
+      - name: Проверить SBOM по базе уязвимостей
+        run: |
+          grype sbom:reports/sbom.cdx.json -o json > reports/grype.json
+          python -I ci/gates.py grype reports/grype.json
+      - name: Опубликовать инвентарь и результаты проверки
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-qt-${{ matrix.qt }}
+          path: reports/*.json
           if-no-files-found: error
           retention-days: 14
 

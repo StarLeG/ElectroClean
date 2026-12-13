@@ -7,7 +7,7 @@
 
 #include "programlistloader.h"
 
-#include <QtConcurrent>
+#include <QtConcurrentRun>
 
 namespace electroclean {
 
