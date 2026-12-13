@@ -32,8 +32,27 @@ ProgramListModel::ProgramListModel(QObject *parent) : QAbstractTableModel(parent
 void ProgramListModel::setPrograms(const QList<InstalledProgram> &programs)
 {
     beginResetModel();
+    m_icons.clear();
     m_programs = programs;
     endResetModel();
+}
+
+void ProgramListModel::setProgramIcon(int row, const QVariant &icon)
+{
+    const auto cell = index(row, static_cast<int>(ProgramColumn::Name));
+    if (!cell.isValid() || !icon.isValid())
+        return;
+    m_icons.insert(row, icon);
+    emit dataChanged(cell, cell, {Qt::DecorationRole});
+}
+
+void ProgramListModel::setDefaultIcons(const QVariant &fallback, const QVariant &tracked)
+{
+    m_fallbackIcon = fallback;
+    m_trackedIcon = tracked;
+    if (rowCount() > 0)
+        emit dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1),
+                         {Qt::DecorationRole});
 }
 
 std::optional<InstalledProgram> ProgramListModel::programAt(int row) const
@@ -69,6 +88,13 @@ QVariant ProgramListModel::data(const QModelIndex &index, int role) const
 
     // Для сортировки отдаются сырые значения: размер числом, дата датой.
     // Строковое сравнение «9 МБ» и «12 КБ» дало бы неверный порядок.
+    if (role == Qt::DecorationRole) {
+        if (column == ProgramColumn::Name)
+            return m_icons.value(index.row(), m_fallbackIcon);
+        if (column == ProgramColumn::Tracked && program.isTracked)
+            return m_trackedIcon;
+    }
+
     if (role == Qt::UserRole) {
         switch (column) {
         case ProgramColumn::Size:

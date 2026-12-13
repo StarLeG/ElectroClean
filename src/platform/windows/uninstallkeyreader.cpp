@@ -7,6 +7,8 @@
 
 #include "uninstallkeyreader.h"
 
+#include <limits>
+
 namespace electroclean {
 
 namespace {
@@ -78,6 +80,7 @@ std::optional<InstalledProgram> programFromUninstallValues(const QString &keyNam
     program.publisher = values.value(QStringLiteral("Publisher")).trimmed();
     program.version = values.value(QStringLiteral("DisplayVersion")).trimmed();
     program.installLocation = values.value(QStringLiteral("InstallLocation")).trimmed();
+    program.iconPath = values.value(QStringLiteral("DisplayIcon")).trimmed();
     program.uninstallString = values.value(QStringLiteral("UninstallString")).trimmed();
     program.installDate = parseInstallDate(values.value(QStringLiteral("InstallDate")));
     program.architecture = architecture;
@@ -86,7 +89,7 @@ std::optional<InstalledProgram> programFromUninstallValues(const QString &keyNam
     bool sizeOk = false;
     const qint64 sizeKilobytes = values.value(QStringLiteral("EstimatedSize")).toLongLong(&sizeOk);
     // EstimatedSize хранится в килобайтах; нулевое и нечисловое значение — «неизвестно».
-    if (sizeOk && sizeKilobytes > 0)
+    if (sizeOk && sizeKilobytes > 0 && sizeKilobytes <= std::numeric_limits<qint64>::max() / 1024)
         program.sizeBytes = sizeKilobytes * 1024;
 
     const QString systemComponent = values.value(QStringLiteral("SystemComponent")).trimmed();
@@ -96,7 +99,8 @@ std::optional<InstalledProgram> programFromUninstallValues(const QString &keyNam
         values.value(QStringLiteral("QuietUninstallString")).trimmed().isEmpty();
 
     if (isComponent(keyName, name, systemComponent, parentKey)) {
-        program.group = ProgramGroup::System;
+        program.group =
+            systemComponent == QStringLiteral("1") ? ProgramGroup::Hidden : ProgramGroup::System;
         program.isSystemComponent = true;
     } else if (noUninstallCommand) {
         // Запись, которую нечем удалить и которая не помечена компонентом:

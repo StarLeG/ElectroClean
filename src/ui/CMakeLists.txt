@@ -3,6 +3,8 @@
 qt_add_library(electroclean_ui STATIC
     mainwindow.h
     mainwindow.cpp
+    programactions.h
+    programactions.cpp
     aboutdialog.h
     aboutdialog.cpp
     programlistloader.h

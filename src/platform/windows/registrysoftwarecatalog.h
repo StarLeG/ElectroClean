@@ -23,9 +23,17 @@ class RegistrySoftwareCatalog
 public:
     /**
      * @brief Читает программы из всех веток Uninstall.
+     * @param[in] cancelled Запрос завершить обход.
      * @return Найденные программы; пустой список, если реестр недоступен.
      */
-    QList<InstalledProgram> programs() const;
+    QList<InstalledProgram> programs(const std::atomic_bool &cancelled) const;
+
+    /**
+     * @brief Проверяет принадлежность пути одному из каталогов Uninstall.
+     * @param[in] path Полный путь к ключу.
+     * @return true только для непосредственного подраздела допустимой ветки.
+     */
+    static bool isProgramKey(const QString &path);
 };
 
 } // namespace electroclean

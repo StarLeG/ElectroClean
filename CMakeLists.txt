@@ -87,7 +87,7 @@ endif()
 # .ts лежат в translations/ и ведутся вручную (lupdate их обновляет, но не
 # пересоздаёт), поэтому пути заданы явно, а не вычисляются по имени проекта.
 qt_add_translations(electroclean
-    SOURCE_TARGETS electroclean_core electroclean_platform electroclean
+    SOURCE_TARGETS electroclean_core electroclean_platform electroclean_ui electroclean
     TS_FILES
         translations/electroclean_ru.ts
         translations/electroclean_en.ts

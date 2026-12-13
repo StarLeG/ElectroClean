@@ -22,7 +22,7 @@ private slots:
     /** @brief Запись без отображаемого имени пропускается. */
     void skipsEntryWithoutName();
 
-    /** @brief Запись с SystemComponent считается системным компонентом. */
+    /** @brief Признак SystemComponent скрывает запись, сохраняя флаг компонента. */
     void classifiesSystemComponent();
 
     /** @brief Пакет драйверов считается системным, хотя помечен как обычная запись. */
@@ -33,6 +33,48 @@ private slots:
 
     /** @brief Размер переводится из килобайтов реестра в байты. */
     void convertsEstimatedSizeToBytes();
+
+    /** @brief Значки не переносятся между версиями списка. */
+    void icons_resetAndRejectInvalidRows()
+    {
+        electroclean::ProgramListModel model;
+        electroclean::InstalledProgram program;
+        program.isTracked = true;
+        model.setDefaultIcons(QStringLiteral("default"), QStringLiteral("tracked"));
+        model.setPrograms({program});
+        const auto first = model.index(0, 0);
+        QCOMPARE(first.data(Qt::DecorationRole).toString(), QStringLiteral("default"));
+        QCOMPARE(model.index(0, static_cast<int>(electroclean::ProgramColumn::Tracked))
+                     .data(Qt::DecorationRole)
+                     .toString(),
+                 QStringLiteral("tracked"));
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.setProgramIcon(-1, QStringLiteral("wrong"));
+        model.setProgramIcon(1, QStringLiteral("wrong"));
+        model.setProgramIcon(0, QVariant());
+        QCOMPARE(changed.count(), 0);
+        model.setProgramIcon(0, QStringLiteral("program"));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(first.data(Qt::DecorationRole).toString(), QStringLiteral("program"));
+        model.setPrograms({program});
+        QCOMPARE(model.index(0, 0).data(Qt::DecorationRole).toString(), QStringLiteral("default"));
+    }
+
+    /** @brief Неверный размер не переполняет qint64; индекс значка сохраняется. */
+    void registry_overflowAndDisplayIcon()
+    {
+        const QMap<QString, QString> values{
+            {QStringLiteral("DisplayName"), QStringLiteral("Update")},
+            {QStringLiteral("EstimatedSize"), QStringLiteral("9223372036854775807")},
+            {QStringLiteral("DisplayIcon"), QStringLiteral("  C:/Test/icon.dll,-5 ")},
+        };
+        const auto program = electroclean::programFromUninstallValues(
+            QStringLiteral("KB12345"), values, QStringLiteral("x86"));
+        QVERIFY(program.has_value());
+        QCOMPARE(program->sizeBytes, 0);
+        QCOMPARE(program->iconPath, QStringLiteral("C:/Test/icon.dll,-5"));
+        QCOMPARE(program->group, electroclean::ProgramGroup::System);
+    }
 
     /** @brief Фильтр сужает список по мере ввода и не трогает другие группы. */
     void filterNarrowsByTextAndGroup();
@@ -109,7 +151,7 @@ void ProgramListTest::classifiesSystemComponent()
                                                  QStringLiteral("x64"));
 
     QVERIFY(program.has_value());
-    QCOMPARE(program->group, electroclean::ProgramGroup::System);
+    QCOMPARE(program->group, electroclean::ProgramGroup::Hidden);
     QVERIFY(program->isSystemComponent);
 }
 

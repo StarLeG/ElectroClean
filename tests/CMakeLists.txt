@@ -56,3 +56,27 @@ target_link_libraries(tst_mainwindow
         Qt6::Test)
 
 add_test(NAME mainwindow COMMAND tst_mainwindow)
+
+qt_add_executable(tst_integration_catalog tst_integration_catalog.cpp)
+target_link_libraries(tst_integration_catalog PRIVATE ElectroClean::ui Qt6::Test)
+add_test(NAME integration_catalog COMMAND tst_integration_catalog)
+
+if(WIN32)
+    qt_add_executable(tst_appxcatalog tst_appxcatalog.cpp)
+    target_link_libraries(tst_appxcatalog PRIVATE ElectroClean::platform Qt6::Test)
+    add_test(NAME appxcatalog COMMAND tst_appxcatalog)
+
+    qt_add_executable(tst_windowsbackend tst_windowsbackend.cpp)
+    target_link_libraries(tst_windowsbackend PRIVATE ElectroClean::platform Qt6::Gui Qt6::Test)
+    add_test(NAME windowsbackend COMMAND tst_windowsbackend)
+endif()
+
+# Не зависим от PATH терминала и набора плагинов рядом с развёрнутым exe.
+get_property(catalogTests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${catalogTests} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+if(WIN32)
+    string(REPLACE ";" "\\;" systemPath "$ENV{PATH}")
+    set_property(TEST ${catalogTests} APPEND PROPERTY ENVIRONMENT
+        "PATH=$<TARGET_FILE_DIR:Qt6::Core>\\;${systemPath}"
+        "QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins")
+endif()

@@ -2,10 +2,7 @@
 
 /**
  * @file windowsbackend.h
- * @brief Заготовка реализации доступа к списку программ Windows.
- *
- * Чтение реестра и Appx-пакетов появится на этапе списка программ. Пока метод
- * честно возвращает пустой список, чтобы каркас собирался и запускался.
+ * @brief Доступ к программам Windows и системным значкам.
  */
 
 #ifndef ELECTROCLEAN_PLATFORM_WINDOWS_WINDOWSBACKEND_H
@@ -13,17 +10,29 @@
 
 #include "platforminterfaces.h"
 
+class QImage;
+
 namespace electroclean {
 
-/**
- * @brief Реализация IPlatformBackend для Windows.
- * @note Пока не читает реестр: установленные программы возвращаются пустым списком.
- */
+/** @brief Объединяет записи Uninstall и основные пакеты текущего пользователя. */
 class WindowsBackend final : public IPlatformBackend
 {
 public:
+    /** @copydoc IPlatformBackend::installedPrograms */
     QList<InstalledProgram> installedPrograms() const override;
+    /** @copydoc IPlatformBackend::loadPrograms */
+    QList<InstalledProgram> loadPrograms(const std::atomic_bool &cancelled,
+                                         QString &warning) const override;
+    /** @copydoc IPlatformBackend::openRegistryKey */
+    bool openRegistryKey(const QString &path) const override;
 };
+
+/**
+ * @brief Читает изображение или ресурс значка без запуска программы.
+ * @param[in] iconPath Значение DisplayIcon или путь к логотипу Appx.
+ * @return Изображение для таблицы либо пустое значение.
+ */
+QImage readWindowsIcon(QString iconPath);
 
 } // namespace electroclean
 
