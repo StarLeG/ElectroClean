@@ -7,6 +7,7 @@
 
 #include "removalexport.h"
 
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -33,6 +34,12 @@ private slots:
     void saveLeftovers_rejectsUnknownExtension();
     /** @brief Текстовый журнал содержит режим, счётчики и каждую строку. */
     void removalReportText_describesOperation();
+    /** @brief Недоступный путь к файлу даёт ошибку вместо исключения. */
+    void saveLeftovers_reportsUnwritablePath();
+    /** @brief Пустой список остатков экспортируется без элементов. */
+    void toJson_andXml_acceptEmptyList();
+    /** @brief Все действия и режимы имеют непустую подпись. */
+    void actionAndModeTexts_coverEveryValue();
 
 private:
     /** @brief Программа для экспорта. */
@@ -191,6 +198,73 @@ void RemovalExportTest::removalReportText_describesOperation()
     QVERIFY(text.contains(QStringLiteral("[пропущено]")));
     QVERIFY(text.contains(QStringLiteral("[ошибка]")));
     QVERIFY(text.contains(QStringLiteral("нет доступа")));
+}
+
+void RemovalExportTest::saveLeftovers_reportsUnwritablePath()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    // Каталог вместо файла: открыть на запись нельзя.
+    const QString target = directory.filePath(QStringLiteral("busy.json"));
+    QVERIFY(QDir().mkpath(target));
+
+    QString error;
+    QVERIFY(!saveLeftovers(target, program(), leftovers(), error));
+    QVERIFY(!error.isEmpty());
+}
+
+void RemovalExportTest::toJson_andXml_acceptEmptyList()
+{
+    const QJsonDocument document = QJsonDocument::fromJson(leftoversToJson(program(), {}));
+    QVERIFY(document.isObject());
+    QCOMPARE(document.object().value(QStringLiteral("leftovers")).toArray().size(), 0);
+
+    QXmlStreamReader reader(leftoversToXml(program(), {}));
+    int count = -1;
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (reader.isStartElement() && reader.name() == QStringLiteral("leftovers"))
+            count = reader.attributes().value(QStringLiteral("count")).toInt();
+    }
+    QVERIFY2(!reader.hasError(), qPrintable(reader.errorString()));
+    QCOMPARE(count, 0);
+}
+
+void RemovalExportTest::actionAndModeTexts_coverEveryValue()
+{
+    const QList<RemovalAction> actions = {
+        RemovalAction::Planned,  RemovalAction::Quarantined, RemovalAction::Deleted,
+        RemovalAction::Deferred, RemovalAction::Restored,    RemovalAction::Skipped,
+        RemovalAction::Failed,
+    };
+    for (RemovalAction action : actions)
+        QVERIFY(!removalActionText(action).isEmpty());
+    QCOMPARE(removalActionText(RemovalAction::Deferred), QStringLiteral("после перезагрузки"));
+    QCOMPARE(removalActionText(RemovalAction::Restored), QStringLiteral("восстановлено"));
+
+    const QList<RemovalMode> modes = {RemovalMode::DryRun, RemovalMode::Quarantine,
+                                      RemovalMode::Delete};
+    for (RemovalMode mode : modes)
+        QVERIFY(!removalModeText(mode).isEmpty());
+    QCOMPARE(removalModeText(RemovalMode::DryRun),
+             QStringLiteral("Тестовый прогон (ничего не изменяется)"));
+    QCOMPARE(removalModeText(RemovalMode::Delete), QStringLiteral("Немедленное удаление"));
+
+    RemovalReport report;
+    report.mode = RemovalMode::Delete;
+    report.plannedCount = 1;
+    report.deferredCount = 2;
+    report.deletedCount = 3;
+    report.entries = {
+        RemovalLogEntry{QStringLiteral("C:\\A\\a.dat"), RemovalAction::Planned, QString()},
+        RemovalLogEntry{QStringLiteral("C:\\A\\b.dat"), RemovalAction::Deferred,
+                        QStringLiteral("до перезагрузки")},
+    };
+    const QString text = removalReportText(QStringLiteral("App"), report);
+    QVERIFY(text.contains(QStringLiteral("[план]")));
+    QVERIFY(text.contains(QStringLiteral("[после перезагрузки]")));
+    QVERIFY(text.contains(QStringLiteral("до перезагрузки")));
+    QVERIFY(!text.contains(QStringLiteral("Карантин:")));
 }
 
 } // namespace electroclean
