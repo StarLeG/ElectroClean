@@ -143,6 +143,17 @@ QString makeFile(const QString &root, const QString &relativePath, const QByteAr
     return path;
 }
 
+/** @brief Записывает манифест сеанса карантина с заданными элементами. */
+void writeManifest(const QString &sessionDirectory, const QJsonArray &items)
+{
+    QJsonObject root;
+    root.insert(QStringLiteral("items"), items);
+    QFile file(QDir(sessionDirectory).filePath(QStringLiteral("manifest.json")));
+    if (!file.open(QIODevice::WriteOnly))
+        return;
+    file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+}
+
 /** @brief Собирает запись остатка с высокой уверенностью. */
 Leftover makeLeftover(const QString &path)
 {
@@ -212,6 +223,27 @@ private slots:
 
     /** @brief Отказ резервного копирования реестра виден в журнале. */
     void registryQuarantine_exportFailureIsReported();
+
+    /** @brief Нет корня карантина — запись об ошибке, без переноса. */
+    void quarantine_invalidRootReportsFailure();
+
+    /** @brief Пустой путь попадает в журнал как пропуск. */
+    void remove_emptyPathIsSkipped();
+
+    /** @brief Восстановление из несуществующего каталога сообщает об ошибке. */
+    void restore_missingDirectoryReportsFailure();
+
+    /** @brief Небезопасное имя в манифесте не даёт выйти за карантин. */
+    void restore_unsafeStoredPathIsRejected();
+
+    /** @brief Отсутствующий файл карантина сообщает об ошибке. */
+    void restore_missingStoredFileIsReported();
+
+    /** @brief Существующий оригинал не перезаписывается при восстановлении. */
+    void restore_existingOriginalIsRefused();
+
+    /** @brief Защищённый путь в манифесте не восстанавливается. */
+    void restore_protectedOriginalIsRejected();
 
 private:
     std::unique_ptr<QTemporaryDir> m_sandbox;   /**< Песочница файловой системы. */
@@ -546,6 +578,128 @@ void LeftoverRemoverTest::registryQuarantine_exportFailureIsReported()
     QVERIFY(entry);
     QCOMPARE(entry->action, RemovalAction::Failed);
     QVERIFY(entry->message.contains(QStringLiteral("export failed")));
+}
+
+void LeftoverRemoverTest::quarantine_invalidRootReportsFailure()
+{
+    RemovalOptions options;
+    options.mode = RemovalMode::Quarantine;
+    // Путь, который нельзя создать: существующий файл вместо каталога.
+    const QString blocker = makeFile(m_sandbox->path(), QStringLiteral("blocker"),
+                                     QByteArrayLiteral("not a directory"));
+    QVERIFY(!blocker.isEmpty());
+    options.quarantineRoot = QDir(blocker).filePath(QStringLiteral("quarantine"));
+
+    const RemovalReport report = m_remover->remove({makeLeftover(m_singleFile)}, options);
+
+    QCOMPARE(report.failedCount, 1);
+    QCOMPARE(report.quarantinedCount, 0);
+    QVERIFY(report.quarantineDirectory.isEmpty());
+    QVERIFY(QFileInfo::exists(m_singleFile));
+}
+
+void LeftoverRemoverTest::remove_emptyPathIsSkipped()
+{
+    RemovalOptions options;
+    options.mode = RemovalMode::Delete;
+
+    const RemovalReport report = m_remover->remove({makeLeftover(QStringLiteral("   "))}, options);
+
+    QCOMPARE(report.entries.size(), 1);
+    QCOMPARE(report.entries.first().action, RemovalAction::Skipped);
+    QVERIFY(!report.entries.first().message.isEmpty());
+}
+
+void LeftoverRemoverTest::restore_missingDirectoryReportsFailure()
+{
+    const QString missing = QDir(m_sandbox->path()).filePath(QStringLiteral("no-such-session"));
+    const RemovalReport report = m_remover->restore(missing);
+
+    QCOMPARE(report.failedCount, 1);
+    QCOMPARE(report.restoredCount, 0);
+    const auto *entry = findEntry(report, missing);
+    QVERIFY(entry);
+    QCOMPARE(entry->action, RemovalAction::Failed);
+}
+
+void LeftoverRemoverTest::restore_unsafeStoredPathIsRejected()
+{
+    const QString session = QDir(m_sandbox->path()).filePath(QStringLiteral("unsafe-session"));
+    QVERIFY(QDir().mkpath(session));
+    writeManifest(session, QJsonArray{QJsonObject{
+                               {QStringLiteral("path"), m_singleFile},
+                               {QStringLiteral("stored"), QStringLiteral("../outside.dat")},
+                               {QStringLiteral("registry"), false},
+                           }});
+
+    const RemovalReport report = m_remover->restore(session);
+
+    QCOMPARE(report.restoredCount, 0);
+    QCOMPARE(report.failedCount, 1);
+    QVERIFY(QFileInfo::exists(session));
+}
+
+void LeftoverRemoverTest::restore_missingStoredFileIsReported()
+{
+    const QString session = QDir(m_sandbox->path()).filePath(QStringLiteral("empty-session"));
+    QVERIFY(QDir().mkpath(session));
+    writeManifest(session, QJsonArray{QJsonObject{
+                               {QStringLiteral("path"), m_singleFile},
+                               {QStringLiteral("stored"), QStringLiteral("gone.dat")},
+                               {QStringLiteral("registry"), false},
+                           }});
+
+    const RemovalReport report = m_remover->restore(session);
+
+    QCOMPARE(report.restoredCount, 0);
+    QCOMPARE(report.failedCount, 1);
+    QVERIFY(QFileInfo::exists(session));
+}
+
+void LeftoverRemoverTest::restore_existingOriginalIsRefused()
+{
+    const QString session = QDir(m_sandbox->path()).filePath(QStringLiteral("occupied-session"));
+    QVERIFY(QDir().mkpath(session));
+    QVERIFY(
+        !makeFile(session, QStringLiteral("stored.dat"), QByteArrayLiteral("stored")).isEmpty());
+    const QString original = makeFile(m_sandbox->path(), QStringLiteral("occupied/original.dat"),
+                                      QByteArrayLiteral("current"));
+    QVERIFY(!original.isEmpty());
+    writeManifest(session, QJsonArray{QJsonObject{
+                               {QStringLiteral("path"), original},
+                               {QStringLiteral("stored"), QStringLiteral("stored.dat")},
+                               {QStringLiteral("registry"), false},
+                           }});
+
+    const RemovalReport report = m_remover->restore(session);
+
+    QCOMPARE(report.restoredCount, 0);
+    QCOMPARE(report.failedCount, 1);
+    QFile current(original);
+    QVERIFY(current.open(QIODevice::ReadOnly));
+    QCOMPARE(current.readAll(), QByteArrayLiteral("current"));
+}
+
+void LeftoverRemoverTest::restore_protectedOriginalIsRejected()
+{
+    const QString session = QDir(m_sandbox->path()).filePath(QStringLiteral("protected-session"));
+    QVERIFY(QDir().mkpath(session));
+    QVERIFY(
+        !makeFile(session, QStringLiteral("stored.dat"), QByteArrayLiteral("stored")).isEmpty());
+    writeManifest(session, QJsonArray{QJsonObject{
+                               {QStringLiteral("path"),
+                                QStringLiteral("C:\\Windows\\System32\\kernel32.dll")},
+                               {QStringLiteral("stored"), QStringLiteral("stored.dat")},
+                               {QStringLiteral("registry"), false},
+                           }});
+
+    const RemovalReport report = m_remover->restore(session);
+
+    QCOMPARE(report.restoredCount, 0);
+    QCOMPARE(report.failedCount, 1);
+    const auto *entry = findEntry(report, QStringLiteral("C:\\Windows\\System32\\kernel32.dll"));
+    QVERIFY(entry);
+    QVERIFY(entry->message.contains(QStringLiteral("Защищённый")));
 }
 
 QTEST_GUILESS_MAIN(LeftoverRemoverTest)

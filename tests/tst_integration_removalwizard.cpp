@@ -19,6 +19,7 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScopedPointer>
@@ -124,6 +125,14 @@ private slots:
     void forceMode_hidesUninstaller();
     /** @brief Отмена поиска возвращает итог, не запуская удаление. */
     void cancelSearch_stopsWithoutRemoval();
+    /** @brief Имя файла очищается от запрещённых символов. */
+    void safeFileName_replacesForbiddenCharacters();
+    /** @brief Пустое имя после очистки заменяется запасным. */
+    void safeFileName_fallsBackForEmptyName();
+    /** @brief Путь экспорта строится рядом с документами и содержит суффикс. */
+    void defaultExportPath_usesDocumentsAndSuffix();
+    /** @brief Закрытие окна во время удаления отменяется. */
+    void closeEvent_isIgnoredWhileRemovalRuns();
 
 private:
     /** @brief Создаёт мастер с подставными зависимостями. */
@@ -355,6 +364,57 @@ void RemovalWizardDialogTest::cancelSearch_stopsWithoutRemoval()
     QVERIFY(QFileInfo::exists(m_highPath));
     QVERIFY(QFileInfo::exists(m_lowPath));
     QVERIFY(!dialog->programListChanged());
+}
+
+void RemovalWizardDialogTest::safeFileName_replacesForbiddenCharacters()
+{
+    RemovalWizardDialog dialog(m_program, &m_scanner, m_remover.get(), &m_processes, true);
+    QCOMPARE(dialog.safeFileName(QStringLiteral("A/B\\C:D*E?F\"G<H>I|J")),
+             QStringLiteral("A_B_C_D_E_F_G_H_I_J"));
+    QCOMPARE(dialog.safeFileName(QStringLiteral("  Vendor App  ")), QStringLiteral("Vendor App"));
+}
+
+void RemovalWizardDialogTest::safeFileName_fallsBackForEmptyName()
+{
+    RemovalWizardDialog dialog(m_program, &m_scanner, m_remover.get(), &m_processes, true);
+    QCOMPARE(dialog.safeFileName(QStringLiteral("   ")), QStringLiteral("electroclean"));
+    QCOMPARE(dialog.safeFileName(QString()), QStringLiteral("electroclean"));
+}
+
+void RemovalWizardDialogTest::defaultExportPath_usesDocumentsAndSuffix()
+{
+    RemovalWizardDialog dialog(m_program, &m_scanner, m_remover.get(), &m_processes, true);
+    const QString path = dialog.defaultExportPath(QStringLiteral("xml"));
+    QVERIFY(path.endsWith(QStringLiteral("Vendor App-leftovers.xml")));
+    QCOMPARE(
+        QFileInfo(path).absolutePath(),
+        QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).absolutePath());
+}
+
+void RemovalWizardDialogTest::closeEvent_isIgnoredWhileRemovalRuns()
+{
+    QScopedPointer<RemovalWizardDialog> dialog(createDialog());
+    dialog->m_removalRunning = true;
+
+    bool prompted = false;
+    QTimer::singleShot(0, dialog.data(), [&prompted] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (box != nullptr) {
+            prompted = true;
+            box->accept();
+        }
+    });
+
+    QCloseEvent event;
+    QApplication::sendEvent(dialog.data(), &event);
+    QVERIFY(prompted);
+    QVERIFY(!event.isAccepted());
+    QVERIFY(dialog->isVisible());
+
+    dialog->m_removalRunning = false;
+    QCloseEvent allowed;
+    QApplication::sendEvent(dialog.data(), &allowed);
+    QVERIFY(allowed.isAccepted());
 }
 
 } // namespace electroclean
