@@ -31,7 +31,7 @@
 #include <QSplitter>
 #include <QUrl>
 #include <QVBoxLayout>
-#include <QtConcurrent>
+#include <QtConcurrentRun>
 
 namespace electroclean {
 
