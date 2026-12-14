@@ -245,6 +245,21 @@ private slots:
     /** @brief Защищённый путь в манифесте не восстанавливается. */
     void restore_protectedOriginalIsRejected();
 
+    /** @brief Режим удаления убирает ключ и значение реестра без карантина. */
+    void delete_removesRegistryKeysAndValues();
+
+    /** @brief Без резервного копирования реестр не трогается ни в одном режиме. */
+    void registryWithoutBackupFails();
+
+    /** @brief Отказ удаления реестра виден в журнале. */
+    void registryRemovalFailureIsReported();
+
+    /** @brief Восстановление реестра сообщает об отказе импорта. */
+    void restore_registryImportFailureIsReported();
+
+    /** @brief Значение реестра без ключа в манифесте не восстанавливается. */
+    void restore_valueWithoutKeyIsRejected();
+
 private:
     std::unique_ptr<QTemporaryDir> m_sandbox;   /**< Песочница файловой системы. */
     QString m_quarantineRoot;                   /**< Каталог карантина. */
@@ -700,6 +715,106 @@ void LeftoverRemoverTest::restore_protectedOriginalIsRejected()
     const auto *entry = findEntry(report, QStringLiteral("C:\\Windows\\System32\\kernel32.dll"));
     QVERIFY(entry);
     QVERIFY(entry->message.contains(QStringLiteral("Защищённый")));
+}
+
+void LeftoverRemoverTest::delete_removesRegistryKeysAndValues()
+{
+    const QString keyPath = QStringLiteral("HKCU\\Software\\ElectroCleanTest\\Remover");
+    const QString valueName = QStringLiteral("RunValue");
+    Leftover value = makeLeftover(keyPath + QLatin1Char('\\') + valueName);
+    value.registryValueName = valueName;
+
+    RemovalOptions options;
+    options.mode = RemovalMode::Delete;
+
+    const RemovalReport report = m_remover->remove({makeLeftover(keyPath), value}, options);
+
+    QCOMPARE(m_backup->removedKeys, QStringList{keyPath});
+    QCOMPARE(m_backup->removedValues, QStringList{keyPath + QLatin1Char('|') + valueName});
+    QVERIFY(m_backup->exportedKeys.isEmpty());
+    QCOMPARE(report.deletedCount, 2);
+    for (const auto &entry : report.entries)
+        QCOMPARE(entry.action, RemovalAction::Deleted);
+}
+
+void LeftoverRemoverTest::registryWithoutBackupFails()
+{
+    LeftoverRemover remover(std::make_unique<FakeDeferredDeleter>(), nullptr);
+    const QString keyPath = QStringLiteral("HKCU\\Software\\ElectroCleanTest\\Remover");
+
+    for (auto mode : {RemovalMode::Delete, RemovalMode::Quarantine}) {
+        RemovalOptions options;
+        options.mode = mode;
+        options.quarantineRoot = m_quarantineRoot;
+
+        const RemovalReport report = remover.remove({makeLeftover(keyPath)}, options);
+
+        QCOMPARE(report.failedCount, 1);
+        QCOMPARE(report.deletedCount, 0);
+        QCOMPARE(report.quarantinedCount, 0);
+        const auto *entry = findEntry(report, keyPath);
+        QVERIFY(entry);
+        QVERIFY(entry->message.contains(QStringLiteral("недоступна")));
+    }
+}
+
+void LeftoverRemoverTest::registryRemovalFailureIsReported()
+{
+    m_backup->removeResult = false;
+    const QString keyPath = QStringLiteral("HKCU\\Software\\ElectroCleanTest\\Remover");
+
+    RemovalOptions options;
+    options.mode = RemovalMode::Delete;
+
+    const RemovalReport report = m_remover->remove({makeLeftover(keyPath)}, options);
+
+    QCOMPARE(report.failedCount, 1);
+    QCOMPARE(report.deletedCount, 0);
+    const auto *entry = findEntry(report, keyPath);
+    QVERIFY(entry);
+    QVERIFY(entry->message.contains(QStringLiteral("remove failed")));
+}
+
+void LeftoverRemoverTest::restore_registryImportFailureIsReported()
+{
+    const QString session = QDir(m_sandbox->path()).filePath(QStringLiteral("import-fail-session"));
+    QVERIFY(QDir().mkpath(session));
+    QVERIFY(!makeFile(session, QStringLiteral("stored.reg"), QByteArrayLiteral("reg")).isEmpty());
+    const QString keyPath = QStringLiteral("HKCU\\Software\\ElectroCleanTest\\Remover");
+    writeManifest(session, QJsonArray{QJsonObject{
+                               {QStringLiteral("path"), keyPath},
+                               {QStringLiteral("stored"), QStringLiteral("stored.reg")},
+                               {QStringLiteral("registry"), true},
+                           }});
+
+    m_backup->importResult = false;
+    const RemovalReport report = m_remover->restore(session);
+
+    QCOMPARE(report.restoredCount, 0);
+    QCOMPARE(report.failedCount, 1);
+    const auto *entry = findEntry(report, keyPath);
+    QVERIFY(entry);
+    QVERIFY(entry->message.contains(QStringLiteral("import failed")));
+}
+
+void LeftoverRemoverTest::restore_valueWithoutKeyIsRejected()
+{
+    const QString session = QDir(m_sandbox->path()).filePath(QStringLiteral("value-key-session"));
+    QVERIFY(QDir().mkpath(session));
+    QVERIFY(!makeFile(session, QStringLiteral("stored.json"), QByteArrayLiteral("{}")).isEmpty());
+    const QString valuePath = QStringLiteral("HKCU\\Software\\ElectroCleanTest\\Remover\\RunValue");
+    writeManifest(session, QJsonArray{QJsonObject{
+                               {QStringLiteral("path"), valuePath},
+                               {QStringLiteral("stored"), QStringLiteral("stored.json")},
+                               {QStringLiteral("registry"), true},
+                               {QStringLiteral("value"), QStringLiteral("RunValue")},
+                           }});
+
+    const RemovalReport report = m_remover->restore(session);
+
+    QCOMPARE(report.restoredCount, 0);
+    QCOMPARE(report.failedCount, 1);
+    QVERIFY(m_backup->importedValues.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(LeftoverRemoverTest)
