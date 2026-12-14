@@ -53,6 +53,8 @@ public:
 private slots:
     /** @brief Открывает окно «О программе». */
     void showAbout();
+    /** @brief Открывает карантин удалённых остатков. */
+    void showQuarantine();
 
     /**
      * @brief Показывает прочитанный список программ.

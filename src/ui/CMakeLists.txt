@@ -14,7 +14,9 @@ qt_add_library(
     actionlogger.h
     actionlogger.cpp
     removalwizarddialog.h
-    removalwizarddialog.cpp)
+    removalwizarddialog.cpp
+    quarantinedialog.h
+    quarantinedialog.cpp)
 
 add_library(ElectroClean::ui ALIAS electroclean_ui)
 

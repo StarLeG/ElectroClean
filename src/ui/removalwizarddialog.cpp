@@ -10,6 +10,7 @@
 #include "leftovertreemodel.h"
 #include "processmatching.h"
 #include "processmanager.h"
+#include "quarantinedialog.h"
 #include "removalexport.h"
 #include "uninstallrunner.h"
 
@@ -21,7 +22,6 @@
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
-#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -41,7 +41,6 @@
 #include <QStackedWidget>
 #include <QStandardPaths>
 #include <QTreeView>
-#include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrentRun>
 
@@ -369,7 +368,7 @@ QWidget *RemovalWizardDialog::createResultPage()
     layout->addWidget(m_reportView, 1);
 
     auto *buttons = new QHBoxLayout;
-    m_openQuarantine = new QPushButton(tr("Открыть каталог карантина"), page);
+    m_openQuarantine = new QPushButton(tr("Открыть карантин…"), page);
     m_openQuarantine->setObjectName(QStringLiteral("quarantineFolder"));
     m_openQuarantine->hide();
     connect(m_openQuarantine, &QPushButton::clicked, this,
@@ -805,9 +804,8 @@ void RemovalWizardDialog::openQuarantineFolder()
 {
     if (m_report.quarantineDirectory.isEmpty())
         return;
-    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(m_report.quarantineDirectory))) {
-        QMessageBox::warning(this, tr("Карантин"), tr("Не удалось открыть каталог карантина."));
-    }
+    QuarantineDialog dialog(this);
+    dialog.exec();
 }
 
 void RemovalWizardDialog::showPage(Page page)
@@ -831,7 +829,8 @@ void RemovalWizardDialog::closeEvent(QCloseEvent *event)
                                  tr("Дождитесь завершения работы штатного деинсталлятора."));
         return;
     }
-    m_cancelled = true;
+    // Флаг m_cancelled сканеру уже передан по ссылке и должен оставаться
+    // сброшенным: иначе его трогает закрытие вложенных окон.
     QDialog::closeEvent(event);
 }
 

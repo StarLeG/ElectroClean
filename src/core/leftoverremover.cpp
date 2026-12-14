@@ -22,6 +22,8 @@
 #include <QStandardPaths>
 #include <QStringList>
 
+#include <algorithm>
+
 namespace electroclean {
 
 namespace {
@@ -96,7 +98,7 @@ QString dedupKey(const QString &path)
  * @brief Возвращает карантин по умолчанию.
  * @return Каталог в локальных данных приложения либо во временном каталоге.
  */
-QString defaultQuarantineRoot()
+static QString defaultQuarantineRoot()
 {
     const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     if (!appData.isEmpty())
@@ -306,6 +308,37 @@ bool writeManifest(const QString &sessionDirectory, const QList<QJsonObject> &it
 }
 
 /**
+ * @brief Читает манифест карантинного сеанса целиком.
+ * @param[in] sessionDirectory Каталог сеанса.
+ * @param[out] root Корень JSON манифеста.
+ * @param[out] error Причина отказа.
+ * @return true при успешном чтении.
+ */
+bool readManifestObject(const QString &sessionDirectory, QJsonObject &root, QString &error)
+{
+    const QString path = QDir(sessionDirectory).filePath(QStringLiteral("manifest.json"));
+    QFile file(path);
+    if (!file.exists()) {
+        error = removerText("Манифест карантина не найден.");
+        return false;
+    }
+    if (!file.open(QIODevice::ReadOnly)) {
+        error = file.errorString();
+        return false;
+    }
+    error.clear();
+
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        error = removerText("Манифест карантина повреждён.");
+        return false;
+    }
+    root = document.object();
+    return true;
+}
+
+/**
  * @brief Читает манифест карантинного сеанса.
  * @param[in] sessionDirectory Каталог сеанса.
  * @param[out] items Описания сохранённых элементов.
@@ -369,7 +402,7 @@ RemovalReport LeftoverRemover::remove(const QList<Leftover> &leftovers,
 
     if (options.mode == RemovalMode::Quarantine) {
         const QString root = options.quarantineRoot.trimmed().isEmpty()
-                                 ? defaultQuarantineRoot()
+                                 ? LeftoverRemover::defaultQuarantineRoot()
                                  : options.quarantineRoot.trimmed();
         QString error;
         sessionDirectory = createSessionDirectory(root, error);
@@ -636,6 +669,77 @@ RemovalReport LeftoverRemover::restore(const QString &quarantineDirectory)
                     removerText("Не удалось удалить каталог карантина."));
     }
     return report;
+}
+
+QList<QString> LeftoverRemover::sessions(const QString &quarantineRoot)
+{
+    const QString root = quarantineRoot.trimmed().isEmpty()
+                             ? LeftoverRemover::defaultQuarantineRoot()
+                             : quarantineRoot.trimmed();
+    QList<QString> directories;
+
+    QDir directory(root);
+    directory.setFilter(QDir::Dirs | QDir::NoDotAndDotDot);
+    directory.setSorting(QDir::Name);
+    const QFileInfoList entries = directory.entryInfoList();
+    for (const QFileInfo &entry : entries) {
+        if (entry.isSymLink())
+            continue;
+        // Сеанс узнаётся по манифесту: посторонние каталоги в корне не показываем.
+        if (!QFileInfo::exists(
+                QDir(entry.absoluteFilePath()).filePath(QStringLiteral("manifest.json")))) {
+            continue;
+        }
+        directories.append(entry.absoluteFilePath());
+    }
+    // Имена сеансов начинаются с UTC-времени, поэтому обратный порядок даёт
+    // новые первыми даже для сеансов, созданных в одну миллисекунду.
+    std::reverse(directories.begin(), directories.end());
+    return directories;
+}
+
+QuarantineSession LeftoverRemover::describe(const QString &quarantineDirectory)
+{
+    QuarantineSession session;
+    session.directory = QDir::cleanPath(quarantineDirectory);
+
+    QJsonObject root;
+    QString error;
+    if (!readManifestObject(session.directory, root, error)) {
+        session.error = error;
+        return session;
+    }
+
+    session.created =
+        QDateTime::fromString(root.value(QStringLiteral("created")).toString(), Qt::ISODateWithMs);
+    session.manifestValid = true;
+
+    const QJsonArray items = root.value(QStringLiteral("items")).toArray();
+    for (const QJsonValue &value : items) {
+        const QJsonObject object = value.toObject();
+        QuarantineItem item;
+        item.path = object.value(QStringLiteral("path")).toString();
+        item.stored = object.value(QStringLiteral("stored")).toString();
+        item.registry = object.value(QStringLiteral("registry")).toBool();
+        item.registryKey = object.value(QStringLiteral("key")).toString();
+        item.registryValue = object.value(QStringLiteral("value")).toString();
+        if (!item.registry) {
+            const QFileInfo stored(QDir(session.directory).filePath(item.stored));
+            if (stored.exists())
+                item.sizeBytes = stored.isDir() ? 0 : stored.size();
+            item.quarantinedAt = stored.exists() ? stored.lastModified() : QDateTime();
+        }
+        session.items.append(item);
+    }
+    return session;
+}
+
+QString LeftoverRemover::defaultQuarantineRoot()
+{
+    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (!appData.isEmpty())
+        return QDir(appData).filePath(QStringLiteral("quarantine"));
+    return QDir(QDir::tempPath()).filePath(QStringLiteral("electroclean-quarantine"));
 }
 
 } // namespace electroclean

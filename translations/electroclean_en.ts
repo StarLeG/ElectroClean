@@ -1,396 +1,1181 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
 <TS version="2.1" language="en_US" sourcelanguage="ru">
-    <context>
-        <name>electroclean::AboutDialog</name>
-        <message>
-            <source>О программе</source>
-            <translation>About</translation>
-        </message>
-        <message>
-            <source>Версия %1</source>
-            <translation>Version %1</translation>
-        </message>
-        <message>
-            <source>Программа бесплатна, в том числе для коммерческого использования. Все функции открыты, телеметрия и аналитика отсутствуют.</source>
-            <translation>This application is free, including for commercial use. All features are available. No telemetry or analytics are collected.</translation>
-        </message>
-        <message>
-            <source>Репозиторий проекта</source>
-            <translation>Project repository</translation>
-        </message>
-        <message>
-            <source>Автор</source>
-            <translation>Author</translation>
-        </message>
-        <message>
-            <source>Деятельность</source>
-            <translation>Occupation</translation>
-        </message>
-        <message>
-            <source>О себе</source>
-            <translation>About the author</translation>
-        </message>
-        <message>
-            <source>Описание будет добавлено позже.</source>
-            <translation>A description will be added later.</translation>
-        </message>
-        <message>
-            <source>Почта</source>
-            <translation>Email</translation>
-        </message>
-        <message>
-            <source>Telegram</source>
-            <translation>Telegram</translation>
-        </message>
-        <message>
-            <source>Сайты</source>
-            <translation>Websites</translation>
-        </message>
-        <message>
-            <source>Обратная связь</source>
-            <translation>Feedback</translation>
-        </message>
-        <message>
-            <source>Сообщить о проблеме</source>
-            <translation>Report an issue</translation>
-        </message>
-        <message>
-            <source>Разработчик</source>
-            <translation>Developer</translation>
-        </message>
-        <message>
-            <source>Программа распространяется под лицензией GNU GPL версии 3 или новее (GPL-3.0-or-later).</source>
-            <translation>This program is distributed under the GNU GPL version 3 or later (GPL-3.0-or-later).</translation>
-        </message>
-        <message>
-            <source>Qt используется под лицензией LGPLv3 и поставляется в виде динамических библиотек. Тексты лицензий Qt входят в поставку, в каталог licenses.</source>
-            <translation>Qt is licensed under the LGPLv3 and shipped as dynamic libraries. Qt license texts are included in the licenses directory.</translation>
-        </message>
-        <message>
-            <source>Товарные знаки CrystalIDEA и Uninstall Tool принадлежат их владельцам. Этот проект их не использует и с ними не связан.</source>
-            <translation>CrystalIDEA and Uninstall Tool are trademarks of their respective owners. This project does not use these trademarks and is not affiliated with their owners.</translation>
-        </message>
-        <message>
-            <source>Лицензия</source>
-            <translation>License</translation>
-        </message>
-        <message>
-            <source>Программа бесплатна и останется такой. Если она сэкономила вам время — можно поддержать разработку. Платить не обязательно.</source>
-            <translation>This application is free and will remain so. If it saved you time, you can support development. Donations are optional.</translation>
-        </message>
-        <message>
-            <source>ЮMoney</source>
-            <translation>YooMoney</translation>
-        </message>
-        <message>
-            <source>Копировать номер</source>
-            <translation>Copy account number</translation>
-        </message>
-        <message>
-            <source>Перевести через ЮMoney</source>
-            <translation>Donate via YooMoney</translation>
-        </message>
-        <message>
-            <source>WebMoney</source>
-            <translation>WebMoney</translation>
-        </message>
-        <message>
-            <source>Перевести через WebMoney</source>
-            <translation>Donate via WebMoney</translation>
-        </message>
-        <message>
-            <source>Бот WebMoney</source>
-            <translation>WebMoney bot</translation>
-        </message>
-        <message>
-            <source>Беларусь, пополнение счёта по IBAN</source>
-            <translation>Belarus: bank transfer by IBAN</translation>
-        </message>
-        <message>
-            <source>Копировать IBAN</source>
-            <translation>Copy IBAN</translation>
-        </message>
-        <message>
-            <source>Клиентам Сбер Банка, в том числе из РФ</source>
-            <translation>For Sber Bank customers, including those in Russia</translation>
-        </message>
-        <message>
-            <source>Перевод по номеру телефона: %1</source>
-            <translation>Transfer by phone number: %1</translation>
-        </message>
-        <message>
-            <source>Также помогает: сообщения об ошибках, протоколы и логи, переводы интерфейса, рассказ коллегам.</source>
-            <translation>Other ways to help: report bugs, share logs and traces, translate the interface or tell colleagues.</translation>
-        </message>
-        <message>
-            <source>Реквизиты всегда сверяйте с официальной страницей проекта.</source>
-            <translation>Always verify payment details on the official project page.</translation>
-        </message>
-        <message>
-            <source>Поддержать</source>
-            <translation>Support</translation>
-        </message>
-        <message>
-            <source>Программа построена на Qt %1, который распространяется под лицензией LGPLv3.</source>
-            <translation>Built with Qt %1, licensed under the LGPLv3.</translation>
-        </message>
-        <message>
-            <source>Исходный код Qt</source>
-            <translation>Qt source code</translation>
-        </message>
-        <message>
-            <source>О Qt</source>
-            <translation>About Qt</translation>
-        </message>
-        <message>
-            <source>Qt</source>
-            <translation>Qt</translation>
-        </message>
-    </context>
-    <context>
-        <name>electroclean::MainWindow</name>
-        <message>
-            <source>Чтение отменено</source>
-            <translation>Loading canceled</translation>
-        </message>
-        <message>
-            <source>О программе...</source>
-            <translation>About...</translation>
-        </message>
-        <message>
-            <source>Выход</source>
-            <translation>Exit</translation>
-        </message>
-        <message>
-            <source>Программа</source>
-            <translation>Application</translation>
-        </message>
-        <message>
-            <source>Обновить список</source>
-            <translation>Refresh list</translation>
-        </message>
-        <message>
-            <source>Поиск по имени, издателю или версии</source>
-            <translation>Search by name, publisher or version</translation>
-        </message>
-        <message>
-            <source>Чтение списка установленных программ...</source>
-            <translation>Loading installed programs...</translation>
-        </message>
-        <message>
-            <source>Приложения</source>
-            <translation>Applications</translation>
-        </message>
-        <message>
-            <source>Системные</source>
-            <translation>System</translation>
-        </message>
-        <message>
-            <source>Скрытые</source>
-            <translation>Hidden</translation>
-        </message>
-        <message>
-            <source>Microsoft Store</source>
-            <translation>Microsoft Store</translation>
-        </message>
-        <message>
-            <source>Отмена</source>
-            <translation>Cancel</translation>
-        </message>
-        <message>
-            <source>Столбцы</source>
-            <translation>Columns</translation>
-        </message>
-        <message>
-            <source>Чтение списка...</source>
-            <translation>Loading list...</translation>
-        </message>
-        <message>
-            <source>Показано: %1</source>
-            <translation>Showing: %1</translation>
-        </message>
-        <message>
-            <source>. Не удалось прочитать часть пакетов Microsoft Store: %1</source>
-            <translation>. Some Microsoft Store packages could not be read: %1</translation>
-        </message>
-    </context>
-    <context>
-        <name>electroclean::ProgramActions</name>
-        <message>
-            <source>Название</source>
-            <translation>Name</translation>
-        </message>
-        <message>
-            <source>Издатель</source>
-            <translation>Publisher</translation>
-        </message>
-        <message>
-            <source>Версия</source>
-            <translation>Version</translation>
-        </message>
-        <message>
-            <source>Разрядность</source>
-            <translation>Architecture</translation>
-        </message>
-        <message>
-            <source>Размер</source>
-            <translation>Size</translation>
-        </message>
-        <message>
-            <source>Дата установки</source>
-            <translation>Installation date</translation>
-        </message>
-        <message>
-            <source>Путь установки</source>
-            <translation>Installation path</translation>
-        </message>
-        <message>
-            <source>Источник</source>
-            <translation>Source</translation>
-        </message>
-        <message>
-            <source>Идентификатор</source>
-            <translation>Identifier</translation>
-        </message>
-        <message>
-            <source>Ключ реестра</source>
-            <translation>Registry key</translation>
-        </message>
-        <message>
-            <source>Команда удаления</source>
-            <translation>Uninstall command</translation>
-        </message>
-        <message>
-            <source>Отслежено</source>
-            <translation>Tracked</translation>
-        </message>
-        <message>
-            <source>Да</source>
-            <translation>Yes</translation>
-        </message>
-        <message>
-            <source>Нет</source>
-            <translation>No</translation>
-        </message>
-        <message>
-            <source>Удалить…	Del</source>
-            <translation>Uninstall…	Del</translation>
-        </message>
-        <message>
-            <source>Принудительно удалить…	Shift+Del</source>
-            <translation>Force uninstall…	Shift+Del</translation>
-        </message>
-        <message>
-            <source>Открыть папку установки</source>
-            <translation>Open installation folder</translation>
-        </message>
-        <message>
-            <source>Открыть в редакторе реестра</source>
-            <translation>Open in Registry Editor</translation>
-        </message>
-        <message>
-            <source>Копировать</source>
-            <translation>Copy</translation>
-        </message>
-        <message>
-            <source>Версию</source>
-            <translation>Version</translation>
-        </message>
-        <message>
-            <source>Издателя</source>
-            <translation>Publisher</translation>
-        </message>
-        <message>
-            <source>Команду удаления</source>
-            <translation>Uninstall command</translation>
-        </message>
-        <message>
-            <source>Все сведения</source>
-            <translation>All details</translation>
-        </message>
-        <message>
-            <source>Поиск в интернете</source>
-            <translation>Search the web</translation>
-        </message>
-        <message>
-            <source>Поиск</source>
-            <translation>Search</translation>
-        </message>
-        <message>
-            <source>Не удалось открыть браузер.</source>
-            <translation>Could not open the browser.</translation>
-        </message>
-        <message>
-            <source>Свойства…</source>
-            <translation>Properties…</translation>
-        </message>
-        <message>
-            <source>Папка установки</source>
-            <translation>Installation folder</translation>
-        </message>
-        <message>
-            <source>Не удалось открыть каталог программы.</source>
-            <translation>Could not open the installation folder.</translation>
-        </message>
-        <message>
-            <source>Редактор реестра</source>
-            <translation>Registry Editor</translation>
-        </message>
-        <message>
-            <source>Открыть ключ программы в редакторе реестра? Windows может запросить права администратора для запуска редактора.</source>
-            <translation>Open this program’s key in Registry Editor? Windows may request administrator privileges to start the editor.</translation>
-        </message>
-        <message>
-            <source>Не удалось открыть ключ программы.</source>
-            <translation>Could not open the registry key.</translation>
-        </message>
-        <message>
-            <source>Свойства: %1</source>
-            <translation>Properties: %1</translation>
-        </message>
-        <message>
-            <source>Закрыть</source>
-            <translation>Close</translation>
-        </message>
-    </context>
-    <context>
-        <name>electroclean::ProgramListModel</name>
-        <message>
-            <source>Да</source>
-            <translation>Yes</translation>
-        </message>
-        <message>
-            <source>Имя</source>
-            <translation>Name</translation>
-        </message>
-        <message>
-            <source>Издатель</source>
-            <translation>Publisher</translation>
-        </message>
-        <message>
-            <source>Версия</source>
-            <translation>Version</translation>
-        </message>
-        <message>
-            <source>Размер</source>
-            <translation>Size</translation>
-        </message>
-        <message>
-            <source>Установлена</source>
-            <translation>Installed</translation>
-        </message>
-        <message>
-            <source>Путь установки</source>
-            <translation>Installation path</translation>
-        </message>
-        <message>
-            <source>Разрядность</source>
-            <translation>Architecture</translation>
-        </message>
-        <message>
-            <source>Отслежено</source>
-            <translation>Tracked</translation>
-        </message>
-    </context>
+<context>
+    <name>WindowsDeferredDeleter</name>
+    <message>
+        <location filename="../src/platform/windows/removalbackends.cpp" line="+135"/>
+        <source>Путь не задан.</source>
+            <translation>No path specified.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Windows не приняла путь в очередь удаления (код %1).</source>
+            <translation>Windows rejected the path for deletion on reboot (code %1).</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsRegistryBackup</name>
+    <message>
+        <location line="-66"/>
+        <source>Файл значения реестра повреждён.</source>
+            <translation>The registry value file is corrupted.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>В файле значения нет ключа или имени.</source>
+            <translation>The value file has no key or name.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>reg.exe не ответил за отведённое время.</source>
+            <translation>reg.exe did not respond in time.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>reg.exe завершился с кодом %1.</source>
+            <translation>reg.exe exited with code %1.</translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>Значение реестра не найдено.</source>
+            <translation>The registry value was not found.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Не удалось записать значение реестра.</source>
+            <translation>Could not write the registry value.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Не удалось удалить значение реестра.</source>
+            <translation>Could not delete the registry value.</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::AboutDialog</name>
+    <message>
+        <location filename="../src/ui/aboutdialog.cpp" line="+62"/>
+        <location line="+26"/>
+        <source>О программе</source>
+        <translation>About</translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Версия %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Программа бесплатна, в том числе для коммерческого использования. Все функции открыты, телеметрия и аналитика отсутствуют.</source>
+        <translation>This application is free, including for commercial use. All features are available. No telemetry or analytics are collected.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Репозиторий проекта</source>
+        <translation>Project repository</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Автор</source>
+        <translation>Author</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Деятельность</source>
+        <translation>Occupation</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>О себе</source>
+        <translation>About the author</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Описание будет добавлено позже.</source>
+        <translation>A description will be added later.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Почта</source>
+        <translation>Email</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Telegram</source>
+        <translation>Telegram</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Сайты</source>
+        <translation>Websites</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Обратная связь</source>
+        <translation>Feedback</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Сообщить о проблеме</source>
+        <translation>Report an issue</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Разработчик</source>
+        <translation>Developer</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Программа распространяется под лицензией GNU GPL версии 3 или новее (GPL-3.0-or-later).</source>
+        <translation>This program is distributed under the GNU GPL version 3 or later (GPL-3.0-or-later).</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Qt используется под лицензией LGPLv3 и поставляется в виде динамических библиотек. Тексты лицензий Qt входят в поставку, в каталог licenses.</source>
+        <translation>Qt is licensed under the LGPLv3 and shipped as dynamic libraries. Qt license texts are included in the licenses directory.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Товарные знаки CrystalIDEA и Uninstall Tool принадлежат их владельцам. Этот проект их не использует и с ними не связан.</source>
+        <translation>CrystalIDEA and Uninstall Tool are trademarks of their respective owners. This project does not use these trademarks and is not affiliated with their owners.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Лицензия</source>
+        <translation>License</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Программа бесплатна и останется такой. Если она сэкономила вам время — можно поддержать разработку. Платить не обязательно.</source>
+        <translation>This application is free and will remain so. If it saved you time, you can support development. Donations are optional.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>ЮMoney</source>
+        <translation>YooMoney</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+29"/>
+        <source>Копировать номер</source>
+        <translation>Copy account number</translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>Перевести через ЮMoney</source>
+        <translation>Donate via YooMoney</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>WebMoney</source>
+        <translation>WebMoney</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Перевести через WebMoney</source>
+        <translation>Donate via WebMoney</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Бот WebMoney</source>
+        <translation>WebMoney bot</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Беларусь, пополнение счёта по IBAN</source>
+        <translation>Belarus: bank transfer by IBAN</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Копировать IBAN</source>
+        <translation>Copy IBAN</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Клиентам Сбер Банка, в том числе из РФ</source>
+        <translation>For Sber Bank customers, including those in Russia</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Перевод по номеру телефона: %1</source>
+        <translation>Transfer by phone number: %1</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Также помогает: сообщения об ошибках, протоколы и логи, переводы интерфейса, рассказ коллегам.</source>
+        <translation>Other ways to help: report bugs, share logs and traces, translate the interface or tell colleagues.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Реквизиты всегда сверяйте с официальной страницей проекта.</source>
+        <translation>Always verify payment details on the official project page.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Поддержать</source>
+        <translation>Support</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Программа построена на Qt %1, который распространяется под лицензией LGPLv3.</source>
+        <translation>Built with Qt %1, licensed under the LGPLv3.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Исходный код Qt</source>
+        <translation>Qt source code</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>О Qt</source>
+        <translation>About Qt</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Qt</source>
+        <translation>Qt</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::MainWindow</name>
+    <message>
+        <location filename="../src/ui/mainwindow.cpp" line="+84"/>
+        <source>Чтение отменено</source>
+        <translation>Loading canceled</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>О программе...</source>
+        <translation>About...</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Карантин…</source>
+            <translation>Quarantine…</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Выход</source>
+        <translation>Exit</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Программа</source>
+        <translation>Application</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Обновить список</source>
+        <translation>Refresh list</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Поиск по имени, издателю или версии</source>
+        <translation>Search by name, publisher or version</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Чтение списка установленных программ...</source>
+        <translation>Loading installed programs...</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Приложения</source>
+        <translation>Applications</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Системные</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Скрытые</source>
+        <translation>Hidden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Microsoft Store</source>
+        <translation>Microsoft Store</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Отмена</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Столбцы</source>
+        <translation>Columns</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Чтение списка...</source>
+        <translation>Loading list...</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Показано: %1</source>
+        <translation>Showing: %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>. Не удалось прочитать часть пакетов Microsoft Store: %1</source>
+        <translation>. Some Microsoft Store packages could not be read: %1</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::ProgramActions</name>
+    <message>
+        <location filename="../src/ui/programactions.cpp" line="+47"/>
+        <location line="+72"/>
+        <source>Название</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location line="-71"/>
+        <source>Издатель</source>
+        <translation>Publisher</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Версия</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Разрядность</source>
+        <translation>Architecture</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Размер</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Дата установки</source>
+        <translation>Installation date</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+68"/>
+        <source>Путь установки</source>
+        <translation>Installation path</translation>
+    </message>
+    <message>
+        <location line="-67"/>
+        <source>Источник</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Идентификатор</source>
+        <translation>Identifier</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Ключ реестра</source>
+        <translation>Registry key</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Команда удаления</source>
+        <translation>Uninstall command</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Отслежено</source>
+        <translation>Tracked</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Да</source>
+        <translation>Yes</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Нет</source>
+        <translation>No</translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>Удалить…	Del</source>
+        <translation>Uninstall…	Del</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Принудительно удалить…	Shift+Del</source>
+        <translation>Force uninstall…	Shift+Del</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Открыть папку установки</source>
+        <translation>Open installation folder</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Открыть в редакторе реестра</source>
+        <translation>Open in Registry Editor</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Копировать</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Версию</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Издателя</source>
+        <translation>Publisher</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Команду удаления</source>
+        <translation>Uninstall command</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Все сведения</source>
+        <translation>All details</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Поиск в интернете</source>
+        <translation>Search the web</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Поиск</source>
+        <translation>Search</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Не удалось открыть браузер.</source>
+        <translation>Could not open the browser.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Свойства…</source>
+        <translation>Properties…</translation>
+    </message>
+    <message>
+        <location line="+80"/>
+        <source>Папка установки</source>
+        <translation>Installation folder</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Не удалось открыть каталог программы.</source>
+        <translation>Could not open the installation folder.</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <location line="+7"/>
+        <source>Редактор реестра</source>
+        <translation>Registry Editor</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Открыть ключ программы в редакторе реестра? Windows может запросить права администратора для запуска редактора.</source>
+        <translation>Open this program’s key in Registry Editor? Windows may request administrator privileges to start the editor.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Не удалось открыть ключ программы.</source>
+        <translation>Could not open the registry key.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Свойства: %1</source>
+        <translation>Properties: %1</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Закрыть</source>
+        <translation>Close</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::ProgramListModel</name>
+    <message>
+        <location filename="../src/core/programlistmodel.cpp" line="+131"/>
+        <source>Да</source>
+        <translation>Yes</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Имя</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Издатель</source>
+        <translation>Publisher</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Версия</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Размер</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Установлена</source>
+        <translation>Installed</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Путь установки</source>
+        <translation>Installation path</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Разрядность</source>
+        <translation>Architecture</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Отслежено</source>
+        <translation>Tracked</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::QuarantineDialog</name>
+    <message>
+        <location filename="../src/ui/quarantinedialog.cpp" line="+58"/>
+        <source>Ключ реестра</source>
+        <translation>Registry key</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Значение реестра</source>
+            <translation>Registry value</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Файл или каталог</source>
+            <translation>File or folder</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Файл</source>
+            <translation>File</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <location line="+186"/>
+        <location line="+5"/>
+        <location line="+45"/>
+        <location line="+3"/>
+        <location line="+11"/>
+        <source>Карантин</source>
+            <translation>Quarantine</translation>
+    </message>
+    <message>
+        <location line="-233"/>
+        <source>Удалённые остатки хранятся в карантине и могут быть возвращены на исходные места. Сеанс исчезает из списка, когда всё в нём восстановлено.</source>
+            <translation>Deleted leftovers are kept in quarantine and can be returned to their original places. A session leaves the list once everything in it is restored.</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Обновить</source>
+            <translation>Refresh</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Открыть каталог сеанса</source>
+            <translation>Open session folder</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+159"/>
+        <source>Восстановить сеанс…</source>
+            <translation>Restore session…</translation>
+    </message>
+    <message>
+        <location line="-125"/>
+        <source>%1 — элементов: %2</source>
+            <translation>%1 — items: %2</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Создан: %1</source>
+            <translation>Created: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+19"/>
+        <source>Карантин пуст.</source>
+            <translation>Quarantine is empty.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+57"/>
+        <source>Манифест сеанса не прочитан: %1</source>
+            <translation>Session manifest could not be read: %1</translation>
+    </message>
+    <message>
+        <location line="-39"/>
+        <source>Файлов и каталогов: %1 (%2), записей реестра: %3.</source>
+            <translation>Files and folders: %1 (%2), registry entries: %3.</translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>В сеансе нет элементов.</source>
+            <translation>The session has no items.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Восстановление из карантина</source>
+            <translation>Restore from quarantine</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Вернуть на исходные места элементов: %1?
+
+Если исходный путь уже занят, элемент останется в карантине.</source>
+            <translation>Restore %1 item(s) to their original places?&#10;&#10;If an original path is already taken, that item stays in quarantine.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Восстановление…</source>
+            <translation>Restoring…</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Восстановлено: %1.</source>
+            <translation>Restored: %1.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>
+Осталось в карантине: %1.</source>
+            <translation>&#10;Left in quarantine: %1.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>
+
+Не удалось восстановить:
+%1</source>
+            <translation>&#10;&#10;Could not restore:&#10;%1</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Не удалось открыть каталог карантина.</source>
+            <translation>Could not open the quarantine folder.</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::RemovalWizardDialog</name>
+    <message>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="+126"/>
+        <source>Удаление: %1</source>
+            <translation>Remove: %1</translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>Удаление программы «%1»</source>
+            <translation>Remove “%1”</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Издатель: %1</source>
+            <translation>Publisher: %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Версия: %1</source>
+            <translation>Version: %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Каталог установки: %1</source>
+            <translation>Install location: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Принудительное удаление: штатный деинсталлятор не запускается, выполняется только поиск и удаление остатков.</source>
+            <translation>Forced removal: the vendor uninstaller is not started; only leftovers are searched for and removed.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>У программы нет команды удаления. Будет выполнен только поиск остатков.</source>
+            <translation>The program has no uninstall command. Only leftovers will be searched for.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Сначала запустить штатный деинсталлятор</source>
+            <translation>Run the vendor uninstaller first</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Команда: %1</source>
+            <translation>Command: %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Режим удаления остатков:</source>
+            <translation>Leftover removal mode:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Карантин с возможностью восстановления</source>
+            <translation>Quarantine with restore</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Удалить сразу (без возможности отмены)</source>
+            <translation>Delete immediately (cannot be undone)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Тестовый прогон: показать план</source>
+            <translation>Dry run: show the plan</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Низкая уверенность по умолчанию не отмечается: такие записи нужно включать вручную.</source>
+            <translation>Low-confidence matches are not checked by default; select them manually.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+38"/>
+        <location line="+85"/>
+        <source>Отмена</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location line="-120"/>
+        <source>Продолжить</source>
+            <translation>Continue</translation>
+    </message>
+    <message>
+        <location line="+73"/>
+        <source>Отметить всё</source>
+            <translation>Check all</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Снять всё</source>
+            <translation>Uncheck all</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Экспорт в XML…</source>
+            <translation>Export to XML…</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Экспорт в JSON…</source>
+            <translation>Export to JSON…</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Процессы программы</source>
+            <translation>Program processes</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Обновить</source>
+            <translation>Refresh</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Завершить выбранные</source>
+            <translation>End selected</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <location line="+376"/>
+        <source>Удалить отмеченные…</source>
+            <translation>Remove checked…</translation>
+    </message>
+    <message>
+        <location line="-344"/>
+        <source>Открыть карантин…</source>
+            <translation>Open quarantine…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Сохранить журнал…</source>
+            <translation>Save log…</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Готово</source>
+            <translation>Done</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Запуск штатного деинсталлятора…</source>
+            <translation>Starting the vendor uninstaller…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Дождитесь завершения работы деинсталлятора. После него будет выполнен поиск остатков.</source>
+            <translation>Wait for the uninstaller to finish. Leftovers will be searched for afterwards.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Мастер удаления</source>
+            <translation>Removal wizard</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Не удалось запустить деинсталлятор: %1</source>
+            <translation>Could not start the uninstaller: %1</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Запуск деинсталлятора отменён пользователем.</source>
+            <translation>The user cancelled the uninstaller.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Останавливаем штатный деинсталлятор…</source>
+            <translation>Stopping the vendor uninstaller…</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Останавливаем поиск остатков…</source>
+            <translation>Stopping the leftover scan…</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Операция отменена</source>
+            <translation>Operation cancelled</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+383"/>
+        <source>Штатный деинсталлятор</source>
+            <translation>Vendor uninstaller</translation>
+    </message>
+    <message>
+        <location line="-383"/>
+        <source>%1
+
+Продолжить поиск остатков?</source>
+            <translation>%1&#10;&#10;Continue searching for leftovers?</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Удаление не выполнено</source>
+            <translation>Removal not completed</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Поиск остатков недоступен</source>
+            <translation>Leftover scan unavailable</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Для этой платформы поиск остатков ещё не реализован. Штатный деинсталлятор можно запустить, но глубокую очистку выполнить нельзя.</source>
+            <translation>Leftover scanning is not implemented for this platform yet. The vendor uninstaller can be started, but deep cleanup is unavailable.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Поиск остатков…</source>
+            <translation>Searching for leftovers…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Сканируются файловая система и реестр.</source>
+            <translation>Scanning the file system and the registry.</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Поиск: %1
+Пройдено источников: %2 из %3</source>
+            <translation>Scan: %1&#10;Sources done: %2 of %3</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Поиск отменён</source>
+            <translation>Scan cancelled</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Найденные остатки не удалялись.</source>
+            <translation>Found leftovers were not removed.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Остатки не найдены</source>
+            <translation>No leftovers found</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Следов программы в файловой системе и реестре не найдено.</source>
+            <translation>No traces of the program were found in the file system or registry.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Управление процессами недоступно на этой платформе.</source>
+            <translation>Process management is unavailable on this platform.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>PID %1</source>
+            <translation>PID %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 (PID %2)</source>
+            <translation>%1 (PID %2)</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Запущены процессы программы: %1. Их можно завершить перед удалением.</source>
+            <translation>The program has running processes: %1. They can be ended before removal.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Процессы программы не запущены.</source>
+            <translation>The program has no running processes.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Процессы</source>
+            <translation>Processes</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>В списке нет процессов программы.</source>
+            <translation>There are no program processes in the list.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Завершить все процессы программы (%1)?</source>
+            <translation>End all program processes (%1)?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Завершить выбранные процессы (%1)?</source>
+            <translation>End the selected processes (%1)?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+23"/>
+        <source>Завершение процессов</source>
+            <translation>Ending processes</translation>
+    </message>
+    <message>
+        <location line="-22"/>
+        <source>
+
+Несохранённые данные программы могут быть потеряны.</source>
+            <translation>&#10;&#10;Unsaved program data may be lost.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>PID %1: %2</source>
+            <translation>PID %1: %2</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>не удалось завершить</source>
+            <translation>could not end</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Не удалось завершить:
+%1</source>
+            <translation>Could not end:&#10;%1</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+19"/>
+        <location line="+176"/>
+        <source>Удаление остатков</source>
+            <translation>Removing leftovers</translation>
+    </message>
+    <message>
+        <location line="-194"/>
+        <source>Не выбрано ни одного остатка.</source>
+            <translation>No leftovers are selected.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Будет обработано остатков: %1.
+Режим: %2.</source>
+            <translation>Leftovers to process: %1.&#10;Mode: %2.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>
+
+Процессы программы всё ещё запущены (%1). Удаление занятых файлов может быть отложено до перезагрузки.</source>
+            <translation>&#10;&#10;The program still has running processes (%1). Locked files may be deleted after a reboot.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>
+
+Немедленное удаление нельзя отменить.</source>
+            <translation>&#10;&#10;Immediate deletion cannot be undone.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>
+
+Тестовый прогон ничего не изменит.</source>
+            <translation>&#10;&#10;A dry run changes nothing.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Удаление остатков…</source>
+            <translation>Removing leftovers…</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Обрабатывается записей: %1. Не закрывайте мастер.</source>
+            <translation>Records processed: %1. Do not close the wizard.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Остатки перемещены в карантин</source>
+            <translation>Leftovers moved to quarantine</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Удаление завершено</source>
+            <translation>Removal completed</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Тестовый прогон завершён</source>
+            <translation>Dry run completed</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Найдено остатков: %1. Отмечено к удалению: %2.</source>
+            <translation>Leftovers found: %1. Checked for removal: %2.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Показать план…</source>
+            <translation>Show plan…</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Экспорт остатков в XML</source>
+            <translation>Export leftovers to XML</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>XML (*.xml);;Все файлы (*)</source>
+            <translation>XML (*.xml);;All files (*)</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+4"/>
+        <location line="+12"/>
+        <location line="+4"/>
+        <source>Экспорт остатков</source>
+            <translation>Export leftovers</translation>
+    </message>
+    <message>
+        <location line="-19"/>
+        <location line="+16"/>
+        <source>Не удалось сохранить файл: %1</source>
+            <translation>Could not save the file: %1</translation>
+    </message>
+    <message>
+        <location line="-13"/>
+        <location line="+16"/>
+        <source>Список остатков сохранён.</source>
+            <translation>The leftover list has been saved.</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>Экспорт остатков в JSON</source>
+            <translation>Export leftovers to JSON</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>JSON (*.json);;Все файлы (*)</source>
+            <translation>JSON (*.json);;All files (*)</translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>Сохранить журнал</source>
+            <translation>Save log</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Текстовый файл (*.txt);;Все файлы (*)</source>
+            <translation>Text file (*.txt);;All files (*)</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+4"/>
+        <source>Журнал</source>
+            <translation>Log</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Не удалось сохранить журнал: %1</source>
+            <translation>Could not save the log: %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Журнал сохранён.</source>
+            <translation>The log has been saved.</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Дождитесь завершения удаления остатков.</source>
+            <translation>Wait for leftover removal to finish.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Дождитесь завершения работы штатного деинсталлятора.</source>
+            <translation>Wait for the vendor uninstaller to finish.</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::UninstallRunner</name>
+    <message>
+        <location filename="../src/core/uninstallrunner.cpp" line="+50"/>
+        <source>Деинсталлятор уже запущен.</source>
+            <translation>The uninstaller is already running.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>В записи программы нет команды удаления.</source>
+            <translation>The program entry has no uninstall command.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Не удалось запустить деинсталлятор.</source>
+            <translation>Could not start the uninstaller.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Запуск деинсталлятора отменён.</source>
+            <translation>Starting the uninstaller was cancelled.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Штатный деинсталлятор завершился успешно.</source>
+            <translation>The vendor uninstaller finished successfully.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Штатный деинсталлятор завершился с кодом %1.</source>
+            <translation>The vendor uninstaller exited with code %1.</translation>
+    </message>
+</context>
 </TS>
