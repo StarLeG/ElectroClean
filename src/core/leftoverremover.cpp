@@ -95,18 +95,6 @@ QString dedupKey(const QString &path)
 }
 
 /**
- * @brief Возвращает карантин по умолчанию.
- * @return Каталог в локальных данных приложения либо во временном каталоге.
- */
-static QString defaultQuarantineRoot()
-{
-    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    if (!appData.isEmpty())
-        return QDir(appData).filePath(QStringLiteral("quarantine"));
-    return QDir(QDir::tempPath()).filePath(QStringLiteral("electroclean-quarantine"));
-}
-
-/**
  * @brief Создаёт каталог нового карантинного сеанса.
  * @param[in] root Корень карантина.
  * @param[out] error Причина отказа.
