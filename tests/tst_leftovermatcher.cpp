@@ -93,6 +93,11 @@ private slots:
 
     /** @brief Метод с прогрессом по умолчанию вызывает обычное сканирование. */
     void interface_scanWithProgressDelegatesToPlainScan();
+
+    /** @brief Совпадение имени файла или процесса с названием программы. */
+    void nameMatches_followsNameAndWords_data();
+    /** @brief Совпадение имени файла или процесса с названием программы. */
+    void nameMatches_followsNameAndWords();
 };
 
 void LeftoverMatcherTest::evaluate_installLocationEvidence_returnsHigh_data()
@@ -355,6 +360,30 @@ void LeftoverMatcherTest::interface_scanWithProgressDelegatesToPlainScan()
 
     QVERIFY(leftovers.isEmpty());
     QCOMPARE(scanner.calls, 1);
+}
+
+void LeftoverMatcherTest::nameMatches_followsNameAndWords_data()
+{
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<bool>("matches");
+
+    QTest::newRow("full-name") << QStringLiteral("Vendor App") << true;
+    QTest::newRow("exe-name") << QStringLiteral("Vendor App.exe") << true;
+    QTest::newRow("word-match") << QStringLiteral("vendor app helper.dll") << true;
+    QTest::newRow("shortcut") << QStringLiteral("Vendor App.lnk") << true;
+    QTest::newRow("pasted-words") << QStringLiteral("VendorApp.exe") << false;
+    QTest::newRow("other") << QStringLiteral("OtherTool.exe") << false;
+    QTest::newRow("empty") << QString() << false;
+    QTest::newRow("spaces") << QStringLiteral("   ") << false;
+}
+
+void LeftoverMatcherTest::nameMatches_followsNameAndWords()
+{
+    QFETCH(QString, text);
+    QFETCH(bool, matches);
+
+    const InstalledProgram program = makeProgram(QStringLiteral("Vendor App"));
+    QCOMPARE(LeftoverMatcher::nameMatches(program, text), matches);
 }
 
 QTEST_GUILESS_MAIN(LeftoverMatcherTest)
