@@ -446,7 +446,7 @@ void LeftoverRemoverTest::delete_deferredFailureIsReported()
     const RemovalReport report = m_remover->remove({makeLeftover(lockedFile)}, options);
 
     if (report.entries.isEmpty() || report.entries.first().action != RemovalAction::Failed)
-        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима.");
+        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима", SkipSingle);
     QCOMPARE(m_deferred->scheduled, QStringList{lockedFile});
     const auto *entry = findEntry(report, lockedFile);
     QVERIFY(entry);
@@ -474,7 +474,7 @@ void LeftoverRemoverTest::delete_withoutDeferredPlannerFails()
     const RemovalReport report = remover.remove({makeLeftover(lockedFile)}, options);
 
     if (report.failedCount != 1)
-        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима.");
+        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима", SkipSingle);
     QCOMPARE(report.deferredCount, 0);
     QVERIFY(report.entries.first().message.contains(QStringLiteral("Удаление отложено"),
                                                     Qt::CaseInsensitive) == false);
@@ -496,7 +496,7 @@ void LeftoverRemoverTest::quarantine_lockedFileReportsFailure()
     const RemovalReport report = m_remover->remove({makeLeftover(lockedFile)}, options);
 
     if (report.failedCount != 1)
-        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима.");
+        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима", SkipSingle);
     QCOMPARE(report.quarantinedCount, 0);
     QCOMPARE(report.deferredCount, 0);
 }

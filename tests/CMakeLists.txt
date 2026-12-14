@@ -59,6 +59,10 @@ qt_add_executable(tst_leftovertreemodel tst_leftovertreemodel.cpp)
 target_link_libraries(tst_leftovertreemodel PRIVATE ElectroClean::core Qt6::Test)
 add_test(NAME leftovertreemodel COMMAND tst_leftovertreemodel)
 
+qt_add_executable(tst_leftovercategory tst_leftovercategory.cpp)
+target_link_libraries(tst_leftovercategory PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME leftovercategory COMMAND tst_leftovercategory)
+
 if(WIN32 OR UNIX)
     qt_add_executable(tst_processmanager tst_processmanager.cpp)
     target_link_libraries(tst_processmanager PRIVATE ElectroClean::platform Qt6::Test)
