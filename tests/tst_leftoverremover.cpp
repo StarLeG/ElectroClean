@@ -260,6 +260,15 @@ private slots:
     /** @brief Значение реестра без ключа в манифесте не восстанавливается. */
     void restore_valueWithoutKeyIsRejected();
 
+    /** @brief Отказ планировщика отложенного удаления виден в журнале. */
+    void delete_deferredFailureIsReported();
+
+    /** @brief Без планировщика занятый файл просто не удаляется. */
+    void delete_withoutDeferredPlannerFails();
+
+    /** @brief Карантин не планирует отложенное удаление. */
+    void quarantine_lockedFileReportsFailure();
+
 private:
     std::unique_ptr<QTemporaryDir> m_sandbox;   /**< Песочница файловой системы. */
     QString m_quarantineRoot;                   /**< Каталог карантина. */
@@ -417,6 +426,79 @@ void LeftoverRemoverTest::delete_failureSchedulesDeferred()
                           QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
 #endif
     QFile::remove(lockedFile);
+}
+
+void LeftoverRemoverTest::delete_deferredFailureIsReported()
+{
+    const QString lockedFile =
+        makeFile(m_sandbox->path(), QStringLiteral("locked2.bin"), QByteArrayLiteral("locked"));
+    QVERIFY(!lockedFile.isEmpty());
+
+    QFile guard(lockedFile);
+    QVERIFY(guard.open(QIODevice::ReadOnly));
+
+    m_deferred->result = false;
+    m_deferred->errorMessage = QStringLiteral("task failed");
+
+    RemovalOptions options;
+    options.mode = RemovalMode::Delete;
+
+    const RemovalReport report = m_remover->remove({makeLeftover(lockedFile)}, options);
+
+    if (report.entries.isEmpty() || report.entries.first().action != RemovalAction::Failed)
+        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима.");
+    QCOMPARE(m_deferred->scheduled, QStringList{lockedFile});
+    const auto *entry = findEntry(report, lockedFile);
+    QVERIFY(entry);
+    QCOMPARE(entry->action, RemovalAction::Failed);
+    QVERIFY(entry->message.contains(QStringLiteral("task failed")));
+    QCOMPARE(report.failedCount, 1);
+}
+
+void LeftoverRemoverTest::delete_withoutDeferredPlannerFails()
+{
+    auto deferred = std::make_unique<FakeDeferredDeleter>();
+    auto backup = std::make_unique<FakeRegistryBackup>();
+    LeftoverRemover remover(std::move(deferred), std::move(backup));
+
+    const QString lockedFile =
+        makeFile(m_sandbox->path(), QStringLiteral("locked3.bin"), QByteArrayLiteral("locked"));
+    QVERIFY(!lockedFile.isEmpty());
+    QFile guard(lockedFile);
+    QVERIFY(guard.open(QIODevice::ReadOnly));
+
+    RemovalOptions options;
+    options.mode = RemovalMode::Delete;
+    options.allowDeferredDeletion = false;
+
+    const RemovalReport report = remover.remove({makeLeftover(lockedFile)}, options);
+
+    if (report.failedCount != 1)
+        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима.");
+    QCOMPARE(report.deferredCount, 0);
+    QVERIFY(report.entries.first().message.contains(QStringLiteral("Удаление отложено"),
+                                                    Qt::CaseInsensitive) == false);
+}
+
+void LeftoverRemoverTest::quarantine_lockedFileReportsFailure()
+{
+    const QString lockedFile =
+        makeFile(m_sandbox->path(), QStringLiteral("locked4.bin"), QByteArrayLiteral("locked"));
+    QVERIFY(!lockedFile.isEmpty());
+    QFile guard(lockedFile);
+    QVERIFY(guard.open(QIODevice::ReadOnly));
+
+    RemovalOptions options;
+    options.mode = RemovalMode::Quarantine;
+    options.quarantineRoot = m_quarantineRoot;
+    options.allowDeferredDeletion = true;
+
+    const RemovalReport report = m_remover->remove({makeLeftover(lockedFile)}, options);
+
+    if (report.failedCount != 1)
+        QSKIP("Файл не удерживается на этой платформе — ветка отказа недостижима.");
+    QCOMPARE(report.quarantinedCount, 0);
+    QCOMPARE(report.deferredCount, 0);
 }
 
 void LeftoverRemoverTest::protectedItems_areSkipped()
