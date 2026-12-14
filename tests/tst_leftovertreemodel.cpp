@@ -38,6 +38,16 @@ private slots:
     void model_passesStandardChecker();
     /** @brief leftoverAt и isCategory различают строки дерева. */
     void leftoverAt_distinguishesGroupsAndItems();
+    /** @brief Заголовки столбцов и отказ на неверных аргументах. */
+    void headerData_providesColumnNames();
+    /** @brief Флаги и подсказки строк дерева. */
+    void flagsAndTooltips_followRowKind();
+    /** @brief Второй столбец не имеет детей. */
+    void rowCount_childColumnIsEmpty();
+    /** @brief Неверные индексы дают пустые данные и отказ setData. */
+    void invalidIndexes_areIgnored();
+    /** @brief Категория показывает себя и число остатков. */
+    void categoryData_showsLabelAndCount();
 
 private:
     /** @brief Остаток с заданным путём и уверенностью. */
@@ -236,6 +246,78 @@ void LeftoverTreeModelTest::leftoverAt_distinguishesGroupsAndItems()
              QStringLiteral("Причина"));
     QCOMPARE(model->headerData(LeftoverTreeModel::Path, Qt::Horizontal).toString(),
              QStringLiteral("Остаток"));
+}
+
+void LeftoverTreeModelTest::headerData_providesColumnNames()
+{
+    QScopedPointer<LeftoverTreeModel> model(populatedModel(nullptr));
+    QCOMPARE(model->headerData(LeftoverTreeModel::Confidence, Qt::Horizontal).toString(),
+             QStringLiteral("Уверенность"));
+    QCOMPARE(model->headerData(LeftoverTreeModel::Reason, Qt::Horizontal).toString(),
+             QStringLiteral("Почему найдено"));
+    QVERIFY(!model->headerData(LeftoverTreeModel::ColumnCount, Qt::Horizontal).isValid());
+    QVERIFY(!model->headerData(LeftoverTreeModel::Path, Qt::Vertical).isValid());
+    QVERIFY(!model->headerData(LeftoverTreeModel::Path, Qt::Horizontal, Qt::ToolTipRole).isValid());
+    QCOMPARE(model->columnCount(), int(LeftoverTreeModel::ColumnCount));
+}
+
+void LeftoverTreeModelTest::flagsAndTooltips_followRowKind()
+{
+    QScopedPointer<LeftoverTreeModel> model(populatedModel(nullptr));
+    const QModelIndex group = model->index(0, LeftoverTreeModel::Path);
+    const QModelIndex child = model->index(0, LeftoverTreeModel::Path, group);
+
+    const Qt::ItemFlags expected =
+        Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable;
+    QCOMPARE(model->flags(group), expected);
+    QCOMPARE(model->flags(child), expected);
+    QCOMPARE(model->flags(QModelIndex()), Qt::NoItemFlags);
+    QVERIFY(!model->data(QModelIndex(), Qt::DisplayRole).isValid());
+    QCOMPARE(child.data(Qt::ToolTipRole).toString(), child.data(Qt::DisplayRole).toString());
+    QVERIFY(!model->data(child, Qt::EditRole).isValid());
+    QVERIFY(!child.siblingAtColumn(LeftoverTreeModel::Reason).data(Qt::CheckStateRole).isValid());
+}
+
+void LeftoverTreeModelTest::rowCount_childColumnIsEmpty()
+{
+    QScopedPointer<LeftoverTreeModel> model(populatedModel(nullptr));
+    const QModelIndex group = model->index(0, LeftoverTreeModel::Path);
+    QCOMPARE(model->rowCount(group), 2);
+    QCOMPARE(model->rowCount(group.siblingAtColumn(LeftoverTreeModel::Confidence)), 0);
+
+    const QModelIndex child = model->index(0, LeftoverTreeModel::Path, group);
+    QCOMPARE(model->rowCount(child), 0);
+}
+
+void LeftoverTreeModelTest::invalidIndexes_areIgnored()
+{
+    QScopedPointer<LeftoverTreeModel> model(populatedModel(nullptr));
+    const QModelIndex group = model->index(0, LeftoverTreeModel::Path);
+
+    QVERIFY(!model->index(99, 0, group).isValid());
+    QVERIFY(!model->index(-1, 0).isValid());
+    const QModelIndex child = model->index(0, 0, group);
+    QVERIFY(!model->index(0, 0, child).isValid());
+    QVERIFY(!model->parent(QModelIndex()).isValid());
+    QVERIFY(!model->setData(QModelIndex(), Qt::Checked, Qt::CheckStateRole));
+    QVERIFY(!model->setData(group.siblingAtColumn(LeftoverTreeModel::Reason), Qt::Checked,
+                            Qt::CheckStateRole));
+    QVERIFY(!model->setData(group, Qt::Checked, Qt::DisplayRole));
+    QVERIFY(!model->leftoverAt(QModelIndex()).has_value());
+}
+
+void LeftoverTreeModelTest::categoryData_showsLabelAndCount()
+{
+    QScopedPointer<LeftoverTreeModel> model(populatedModel(nullptr));
+    const QModelIndex group = model->index(0, LeftoverTreeModel::Path);
+    QVERIFY(model->isCategory(group));
+    QCOMPARE(group.data(Qt::DisplayRole).toString(), QStringLiteral("Файлы и каталоги"));
+    QCOMPARE(group.siblingAtColumn(LeftoverTreeModel::Confidence).data(Qt::DisplayRole).toInt(), 2);
+    QVERIFY(!group.siblingAtColumn(LeftoverTreeModel::Reason).data(Qt::DisplayRole).isValid());
+    QCOMPARE(group.data(Qt::CheckStateRole).toInt(), int(Qt::PartiallyChecked));
+    QVERIFY(
+        !group.siblingAtColumn(LeftoverTreeModel::Confidence).data(Qt::CheckStateRole).isValid());
+    QVERIFY(!group.data(Qt::ToolTipRole).isValid());
 }
 
 } // namespace electroclean
