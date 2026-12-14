@@ -138,7 +138,9 @@ void MainWindow::buildUi()
     m_programModel->setDefaultIcons(style()->standardIcon(QStyle::SP_ComputerIcon),
                                     style()->standardIcon(QStyle::SP_DialogApplyButton));
     configureColumns();
-    new ProgramActions(m_programTable, m_filterProxy, m_programModel, m_backend.data());
+    auto *actions =
+        new ProgramActions(m_programTable, m_filterProxy, m_programModel, m_backend.data());
+    connect(actions, &ProgramActions::programListChanged, this, &MainWindow::refreshPrograms);
 
     connect(m_searchField, &QLineEdit::textChanged, m_filterProxy,
             &ProgramFilterProxy::setFilterText);

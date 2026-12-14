@@ -9,6 +9,7 @@
 
 #include "programfilterproxy.h"
 #include "programlistmodel.h"
+#include "removalwizarddialog.h"
 
 #include <algorithm>
 
@@ -101,9 +102,13 @@ ProgramActions::ProgramActions(QTableView *table, ProgramFilterProxy *proxy,
         m_table->addAction(action);
         return action;
     };
-    command(QStringLiteral("actionUninstall"), tr("Удалить…\tDel"))->setEnabled(false);
-    command(QStringLiteral("actionForceUninstall"), tr("Принудительно удалить…\tShift+Del"))
-        ->setEnabled(false);
+    m_uninstall = command(QStringLiteral("actionUninstall"), tr("Удалить…\tDel"));
+    m_uninstall->setEnabled(false);
+    connect(m_uninstall, &QAction::triggered, this, [this] { removeProgram(false); });
+    m_forceUninstall =
+        command(QStringLiteral("actionForceUninstall"), tr("Принудительно удалить…\tShift+Del"));
+    m_forceUninstall->setEnabled(false);
+    connect(m_forceUninstall, &QAction::triggered, this, [this] { removeProgram(true); });
     m_menu->addSeparator();
     m_folder = command(QStringLiteral("actionFolder"), tr("Открыть папку установки"));
     m_registry = command(QStringLiteral("actionRegistry"), tr("Открыть в редакторе реестра"));
@@ -176,6 +181,9 @@ void ProgramActions::updateActions()
 {
     const auto programs = selection();
     const bool single = programs.size() == 1;
+    const bool removable = single && !programs.first().uninstallString.trimmed().isEmpty();
+    m_uninstall->setEnabled(removable);
+    m_forceUninstall->setEnabled(removable);
     m_properties->setEnabled(single);
     m_folder->setEnabled(single && !programs.first().installLocation.isEmpty());
     m_registry->setEnabled(single && !programs.first().registryPath.isEmpty());
@@ -218,6 +226,18 @@ void ProgramActions::openFolder()
         !QFileInfo(path).isDir() || !QDesktopServices::openUrl(QUrl::fromLocalFile(path)))
         QMessageBox::warning(m_table, tr("Папка установки"),
                              tr("Не удалось открыть каталог программы."));
+}
+
+void ProgramActions::removeProgram(bool force)
+{
+    const auto programs = selection();
+    if (programs.size() != 1)
+        return;
+
+    RemovalWizardDialog dialog(programs.first(), force, m_table);
+    dialog.exec();
+    if (dialog.programListChanged())
+        emit programListChanged();
 }
 
 void ProgramActions::openRegistry()

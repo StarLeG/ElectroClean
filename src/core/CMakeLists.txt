@@ -9,7 +9,23 @@ qt_add_library(
     programlistmodel.h
     programlistmodel.cpp
     programfilterproxy.h
-    programfilterproxy.cpp)
+    programfilterproxy.cpp
+    protectedlocations.h
+    protectedlocations.cpp
+    leftovermatcher.h
+    leftovermatcher.cpp
+    leftoverremover.h
+    leftoverremover.cpp
+    leftovercategory.h
+    leftovercategory.cpp
+    leftovertreemodel.h
+    leftovertreemodel.cpp
+    removalexport.h
+    removalexport.cpp
+    processmatching.h
+    processmatching.cpp
+    uninstallrunner.h
+    uninstallrunner.cpp)
 
 add_library(ElectroClean::core ALIAS electroclean_core)
 
