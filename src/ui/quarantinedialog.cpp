@@ -203,8 +203,8 @@ void QuarantineDialog::reload()
         m_sessionHint->setText(tr("Карантин пуст."));
         m_itemView->clear();
     } else {
-        const int row = directories.indexOf(previous);
-        m_sessionList->setCurrentRow(row >= 0 ? row : 0);
+        const qsizetype row = directories.indexOf(previous);
+        m_sessionList->setCurrentRow(row >= 0 ? int(row) : 0);
     }
     updateActions();
 }
@@ -324,7 +324,7 @@ void QuarantineDialog::onRestoreFinished()
     }
 
     QString text = tr("Восстановлено: %1.").arg(report.restoredCount);
-    const int remaining = report.entries.size() - report.restoredCount;
+    const qsizetype remaining = report.entries.size() - report.restoredCount;
     if (remaining > 0)
         text += tr("\nОсталось в карантине: %1.").arg(remaining);
     m_itemView->setPlainText(removalReportText(m_restoringDirectory, report));
