@@ -12,6 +12,10 @@
 
 #include <memory>
 
+#include <QDateTime>
+#include <QList>
+#include <QString>
+
 namespace electroclean {
 
 /** @brief Что делать с выбранными остатками. */
@@ -63,6 +67,33 @@ struct RemovalOptions
     RemovalMode mode = RemovalMode::DryRun; /**< Режим работы. */
     QString quarantineRoot;                 /**< Корень карантина; пусто — каталог приложения. */
     bool allowDeferredDeletion = true;      /**< Планировать удаление занятых файлов. */
+};
+
+/**
+ * @brief Описывает сохранённый элемент карантинного сеанса.
+ *
+ * Читается из manifest.json без применения каких-либо изменений, чтобы
+ * интерфейс мог показать содержимое сеанса до восстановления.
+ */
+struct QuarantineItem
+{
+    QString path;            /**< Исходный путь файла или ключа реестра. */
+    QString stored;          /**< Относительное имя внутри каталога сеанса. */
+    bool registry = false;   /**< Сохранён реестр, а не файловая система. */
+    QString registryKey;     /**< Ключ для значения реестра; пусто для целого ключа. */
+    QString registryValue;   /**< Имя значения реестра; пусто для целого ключа. */
+    qint64 sizeBytes = 0;    /**< Размер сохранённого файла либо 0. */
+    QDateTime quarantinedAt; /**< Момент помещения в карантин, если записан. */
+};
+
+/** @brief Содержимое одного карантинного сеанса. */
+struct QuarantineSession
+{
+    QString directory;           /**< Каталог сеанса. */
+    QDateTime created;           /**< Время создания из манифеста. */
+    QList<QuarantineItem> items; /**< Сохранённые элементы в порядке манифеста. */
+    bool manifestValid = false;  /**< Манифест прочитан без ошибок. */
+    QString error;               /**< Причина, если манифест не прочитан. */
 };
 
 /**
@@ -185,6 +216,30 @@ public:
      * @return Журнал восстановления; при полном успехе сеанс удаляется.
      */
     RemovalReport restore(const QString &quarantineDirectory);
+
+    /**
+     * @brief Возвращает каталог карантина по умолчанию.
+     *
+     * Каталог лежит в локальных данных приложения, а если ОС его не сообщает —
+     * во временном каталоге. Здесь же лежат сеансы, созданные remove().
+     *
+     * @return Абсолютный путь к корню карантина.
+     */
+    static QString defaultQuarantineRoot();
+
+    /**
+     * @brief Перечисляет сеансы карантина, новые первыми.
+     * @param[in] quarantineRoot Корень карантина; пусто — каталог по умолчанию.
+     * @return Каталоги сеансов; несуществующие и посторонние не включаются.
+     */
+    static QList<QString> sessions(const QString &quarantineRoot = {});
+
+    /**
+     * @brief Читает манифест сеанса, ничего не меняя на диске.
+     * @param[in] quarantineDirectory Каталог сеанса.
+     * @return Содержимое сеанса; при ошибке manifestValid равно false.
+     */
+    static QuarantineSession describe(const QString &quarantineDirectory);
 
 private:
     std::unique_ptr<IDeferredDeleter> m_deferred;      /**< Отложенное удаление. */

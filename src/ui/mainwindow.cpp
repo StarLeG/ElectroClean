@@ -12,6 +12,7 @@
 #include "programfilterproxy.h"
 #include "programlistloader.h"
 #include "programlistmodel.h"
+#include "quarantinedialog.h"
 
 #ifdef Q_OS_WIN
 #include "windowsbackend.h"
@@ -99,6 +100,10 @@ void MainWindow::buildUi()
     aboutAction->setObjectName(QStringLiteral("actionAbout"));
     connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
 
+    auto *quarantineAction = new QAction(tr("Карантин…"), this);
+    quarantineAction->setObjectName(QStringLiteral("actionQuarantine"));
+    connect(quarantineAction, &QAction::triggered, this, &MainWindow::showQuarantine);
+
     auto *quitAction = new QAction(tr("Выход"), this);
     quitAction->setObjectName(QStringLiteral("actionQuit"));
     quitAction->setShortcut(QKeySequence::Quit);
@@ -110,6 +115,7 @@ void MainWindow::buildUi()
     m_refresh->setObjectName(QStringLiteral("actionRefresh"));
     m_refresh->setShortcut(QKeySequence(Qt::Key_F5));
     connect(m_refresh, &QAction::triggered, this, &MainWindow::refreshPrograms);
+    programMenu->addAction(quarantineAction);
     programMenu->addSeparator();
     programMenu->addAction(aboutAction);
     programMenu->addSeparator();
@@ -349,6 +355,12 @@ void MainWindow::loadIcons(const QList<InstalledProgram> &programs)
 void MainWindow::showAbout()
 {
     AboutDialog dialog(this);
+    dialog.exec();
+}
+
+void MainWindow::showQuarantine()
+{
+    QuarantineDialog dialog(this);
     dialog.exec();
 }
 

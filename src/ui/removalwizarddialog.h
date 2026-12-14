@@ -110,7 +110,7 @@ private slots:
     void exportLeftoversJson();
     /** @brief Сохраняет текстовый журнал операции. */
     void saveReport();
-    /** @brief Открывает каталог карантина в проводнике. */
+    /** @brief Открывает окно карантина для просмотра и восстановления. */
     void openQuarantineFolder();
     /** @brief Обновляет сводку и доступность кнопки удаления. */
     void updateCheckedSummary();

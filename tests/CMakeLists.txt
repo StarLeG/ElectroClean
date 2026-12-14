@@ -89,6 +89,10 @@ qt_add_executable(tst_integration_removalwizard tst_integration_removalwizard.cp
 target_link_libraries(tst_integration_removalwizard PRIVATE ElectroClean::ui Qt6::Test)
 add_test(NAME integration_removalwizard COMMAND tst_integration_removalwizard)
 
+qt_add_executable(tst_quarantinedialog tst_quarantinedialog.cpp)
+target_link_libraries(tst_quarantinedialog PRIVATE ElectroClean::ui Qt6::Test)
+add_test(NAME quarantinedialog COMMAND tst_quarantinedialog)
+
 if(TARGET electroclean-cli)
     add_test(NAME cli_info COMMAND electroclean-cli)
     add_test(NAME cli_version COMMAND electroclean-cli --version)
