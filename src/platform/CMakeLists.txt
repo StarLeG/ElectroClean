@@ -23,13 +23,8 @@ if(WIN32)
         windows/registrysoftwarecatalog.h
         windows/registrysoftwarecatalog.cpp)
 elseif(UNIX)
-    list(
-        APPEND
-        ELECTROCLEAN_PLATFORM_SOURCES
-        linux/linuxbackend.h
-        linux/linuxbackend.cpp
-        linux/processmanager.h
-        linux/processmanager.cpp)
+    list(APPEND ELECTROCLEAN_PLATFORM_SOURCES linux/linuxbackend.h linux/linuxbackend.cpp
+         linux/processmanager.h linux/processmanager.cpp)
 endif()
 
 qt_add_library(electroclean_platform STATIC ${ELECTROCLEAN_PLATFORM_SOURCES})
