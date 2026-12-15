@@ -166,12 +166,9 @@ QString canonicalHive(const QString &hive)
     return {};
 }
 
-/**
- * @brief Приводит ключ реестра к виду «HIVE\Компонент\...».
- * @param[in] keyPath Исходный ключ в любом написании.
- * @return Нормализованный ключ; пустая строка, если ветка не распознана.
- */
-QString normalizedRegistryKey(const QString &keyPath)
+} // namespace
+
+QString ProtectedLocations::normalizedRegistryKey(const QString &keyPath)
 {
     QString text = keyPath.trimmed();
     if (text.isEmpty())
@@ -192,6 +189,7 @@ QString normalizedRegistryKey(const QString &keyPath)
     return components.join(registrySeparator);
 }
 
+namespace {
 /**
  * @brief Разбирает строковый ключ реестра на компоненты без учёта регистра.
  * @param[in] text Ключ относительно ветки.

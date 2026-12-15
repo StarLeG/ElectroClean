@@ -60,6 +60,13 @@ public:
      * @return true, если первый компонент строки — известная ветка реестра.
      */
     static bool isRegistryKey(const QString &location);
+
+    /**
+     * @brief Приводит имена веток и разделители к единому виду.
+     * @param[in] keyPath Исходный ключ в любом написании.
+     * @return Нормализованный ключ; пустая строка, если ветка не распознана.
+     */
+    static QString normalizedRegistryKey(const QString &keyPath);
 };
 
 } // namespace electroclean

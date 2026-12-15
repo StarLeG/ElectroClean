@@ -8,6 +8,7 @@
 #include "leftoverremover.h"
 #include "leftovertreemodel.h"
 #include "removalwizarddialog.h"
+#include "uninstallrunner.h"
 
 #include <atomic>
 #include <memory>
@@ -115,6 +116,21 @@ private slots:
     void quarantine_respectsChecksAndWritesReport();
     /** @brief Тестовый прогон не трогает файлы и помечает последействия. */
     void dryRun_keepsFilesAndReportsPlan();
+    /** @brief Предпросмотр не запускает внешнюю команду и не завершает процессы. */
+    void dryRun_blocksExternalChanges()
+    {
+        m_program.uninstallString =
+            QStringLiteral("\"%1\" -functions").arg(QCoreApplication::applicationFilePath());
+        QScopedPointer<RemovalWizardDialog> dialog(createDialog(false));
+        QSignalSpy started(dialog->m_uninstaller, &UninstallRunner::started);
+        dialog->m_mode->setCurrentIndex(dialog->m_mode->findData(int(RemovalMode::DryRun)));
+        dialog->startOperation();
+        QVERIFY(waitForPage(dialog.data(), "leftoverPage"));
+        QCOMPARE(started.count(), 0);
+        QVERIFY(!dialog->programListChanged());
+        dialog->terminateProcesses({4242});
+        QVERIFY(m_processes.terminated.isEmpty());
+    }
     /** @brief Экспорт из мастера пишет корректные JSON и XML. */
     void export_writesBothFormats();
     /** @brief Мастер показывает только процессы программы и умеет их завершать. */

@@ -2,16 +2,29 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru_RU" sourcelanguage="ru">
 <context>
+    <name>Appx</name>
+    <message>
+        <location filename="../src/platform/windows/appxcatalog.cpp" line="+214"/>
+        <source>Пакет не найден или обновлён.</source>
+        <translation>Пакет не найден или обновлён.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Ошибка Windows (%1): %2</source>
+        <translation>Ошибка Windows (%1): %2</translation>
+    </message>
+</context>
+<context>
     <name>WindowsDeferredDeleter</name>
     <message>
         <location filename="../src/platform/windows/removalbackends.cpp" line="+135"/>
         <source>Путь не задан.</source>
-            <translation>Путь не задан.</translation>
+        <translation>Путь не задан.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>Windows не приняла путь в очередь удаления (код %1).</source>
-            <translation>Windows не приняла путь в очередь удаления (код %1).</translation>
+        <translation>Windows не приняла путь в очередь удаления (код %1).</translation>
     </message>
 </context>
 <context>
@@ -19,37 +32,37 @@
     <message>
         <location line="-66"/>
         <source>Файл значения реестра повреждён.</source>
-            <translation>Файл значения реестра повреждён.</translation>
+        <translation>Файл значения реестра повреждён.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>В файле значения нет ключа или имени.</source>
-            <translation>В файле значения нет ключа или имени.</translation>
+        <translation>В файле значения нет ключа или имени.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>reg.exe не ответил за отведённое время.</source>
-            <translation>reg.exe не ответил за отведённое время.</translation>
+        <translation>reg.exe не ответил за отведённое время.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>reg.exe завершился с кодом %1.</source>
-            <translation>reg.exe завершился с кодом %1.</translation>
+        <translation>reg.exe завершился с кодом %1.</translation>
     </message>
     <message>
         <location line="+50"/>
         <source>Значение реестра не найдено.</source>
-            <translation>Значение реестра не найдено.</translation>
+        <translation>Значение реестра не найдено.</translation>
     </message>
     <message>
         <location line="+19"/>
         <source>Не удалось записать значение реестра.</source>
-            <translation>Не удалось записать значение реестра.</translation>
+        <translation>Не удалось записать значение реестра.</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Не удалось удалить значение реестра.</source>
-            <translation>Не удалось удалить значение реестра.</translation>
+        <translation>Не удалось удалить значение реестра.</translation>
     </message>
 </context>
 <context>
@@ -252,7 +265,7 @@
     <message>
         <location line="+4"/>
         <source>Карантин…</source>
-            <translation>Карантин…</translation>
+        <translation>Карантин…</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -328,13 +341,13 @@
 <context>
     <name>electroclean::ProgramActions</name>
     <message>
-        <location filename="../src/ui/programactions.cpp" line="+47"/>
-        <location line="+72"/>
+        <location filename="../src/ui/programactions.cpp" line="+50"/>
+        <location line="+92"/>
         <source>Название</source>
         <translation>Название</translation>
     </message>
     <message>
-        <location line="-71"/>
+        <location line="-91"/>
         <source>Издатель</source>
         <translation>Издатель</translation>
     </message>
@@ -360,12 +373,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+68"/>
+        <location line="+88"/>
         <source>Путь установки</source>
         <translation>Путь установки</translation>
     </message>
     <message>
-        <location line="-67"/>
+        <location line="-87"/>
         <source>Источник</source>
         <translation>Источник</translation>
     </message>
@@ -400,14 +413,27 @@
         <translation>Нет</translation>
     </message>
     <message>
-        <location line="+45"/>
         <source>Удалить…	Del</source>
-        <translation>Удалить…	Del</translation>
+        <translation type="vanished">Удалить…	Del</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Принудительно удалить…	Shift+Del</source>
-        <translation>Принудительно удалить…	Shift+Del</translation>
+        <translation type="vanished">Принудительно удалить…	Shift+Del</translation>
+    </message>
+    <message>
+        <location line="+59"/>
+        <source>Удалить…</source>
+        <translation>Удалить…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Принудительно удалить…</source>
+        <translation>Принудительно удалить…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Удалить только записи из списка…</source>
+        <translation>Удалить только записи из списка…</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -465,7 +491,7 @@
         <translation>Свойства…</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>Папка установки</source>
         <translation>Папка установки</translation>
     </message>
@@ -559,17 +585,17 @@
     <message>
         <location line="+1"/>
         <source>Значение реестра</source>
-            <translation>Значение реестра</translation>
+        <translation>Значение реестра</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Файл или каталог</source>
-            <translation>Файл или каталог</translation>
+        <translation>Файл или каталог</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Файл</source>
-            <translation>Файл</translation>
+        <translation>Файл</translation>
     </message>
     <message>
         <location line="+36"/>
@@ -579,90 +605,90 @@
         <location line="+3"/>
         <location line="+11"/>
         <source>Карантин</source>
-            <translation>Карантин</translation>
+        <translation>Карантин</translation>
     </message>
     <message>
         <location line="-233"/>
         <source>Удалённые остатки хранятся в карантине и могут быть возвращены на исходные места. Сеанс исчезает из списка, когда всё в нём восстановлено.</source>
-            <translation>Удалённые остатки хранятся в карантине и могут быть возвращены на исходные места. Сеанс исчезает из списка, когда всё в нём восстановлено.</translation>
+        <translation>Удалённые остатки хранятся в карантине и могут быть возвращены на исходные места. Сеанс исчезает из списка, когда всё в нём восстановлено.</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Обновить</source>
-            <translation>Обновить</translation>
+        <translation>Обновить</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Открыть каталог сеанса</source>
-            <translation>Открыть каталог сеанса</translation>
+        <translation>Открыть каталог сеанса</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+159"/>
         <source>Восстановить сеанс…</source>
-            <translation>Восстановить сеанс…</translation>
+        <translation>Восстановить сеанс…</translation>
     </message>
     <message>
         <location line="-125"/>
         <source>%1 — элементов: %2</source>
-            <translation>%1 — элементов: %2</translation>
+        <translation>%1 — элементов: %2</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Создан: %1</source>
-            <translation>Создан: %1</translation>
+        <translation>Создан: %1</translation>
     </message>
     <message>
         <location line="+6"/>
         <location line="+19"/>
         <source>Карантин пуст.</source>
-            <translation>Карантин пуст.</translation>
+        <translation>Карантин пуст.</translation>
     </message>
     <message>
         <location line="+8"/>
         <location line="+57"/>
         <source>Манифест сеанса не прочитан: %1</source>
-            <translation>Манифест сеанса не прочитан: %1</translation>
+        <translation>Манифест сеанса не прочитан: %1</translation>
     </message>
     <message>
         <location line="-39"/>
         <source>Файлов и каталогов: %1 (%2), записей реестра: %3.</source>
-            <translation>Файлов и каталогов: %1 (%2), записей реестра: %3.</translation>
+        <translation>Файлов и каталогов: %1 (%2), записей реестра: %3.</translation>
     </message>
     <message>
         <location line="+43"/>
         <source>В сеансе нет элементов.</source>
-            <translation>В сеансе нет элементов.</translation>
+        <translation>В сеансе нет элементов.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Восстановление из карантина</source>
-            <translation>Восстановление из карантина</translation>
+        <translation>Восстановление из карантина</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Вернуть на исходные места элементов: %1?
 
 Если исходный путь уже занят, элемент останется в карантине.</source>
-            <translation>Вернуть на исходные места элементов: %1?
+        <translation>Вернуть на исходные места элементов: %1?
 
 Если исходный путь уже занят, элемент останется в карантине.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Восстановление…</source>
-            <translation>Восстановление…</translation>
+        <translation>Восстановление…</translation>
     </message>
     <message>
         <location line="+20"/>
         <source>Восстановлено: %1.</source>
-            <translation>Восстановлено: %1.</translation>
+        <translation>Восстановлено: %1.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>
 Осталось в карантине: %1.</source>
-            <translation>
+        <translation>
 Осталось в карантине: %1.</translation>
     </message>
     <message>
@@ -671,7 +697,7 @@
 
 Не удалось восстановить:
 %1</source>
-            <translation>
+        <translation>
 
 Не удалось восстановить:
 %1</translation>
@@ -679,350 +705,523 @@
     <message>
         <location line="+10"/>
         <source>Не удалось открыть каталог карантина.</source>
-            <translation>Не удалось открыть каталог карантина.</translation>
+        <translation>Не удалось открыть каталог карантина.</translation>
     </message>
 </context>
 <context>
     <name>electroclean::RemovalWizardDialog</name>
     <message>
-        <location filename="../src/ui/removalwizarddialog.cpp" line="+126"/>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="+135"/>
         <source>Удаление: %1</source>
-            <translation>Удаление: %1</translation>
+        <translation>Удаление: %1</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+43"/>
         <source>Удаление программы «%1»</source>
-            <translation>Удаление программы «%1»</translation>
+        <translation>Удаление программы «%1»</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Издатель: %1</source>
-            <translation>Издатель: %1</translation>
+        <translation>Издатель: %1</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Версия: %1</source>
-            <translation>Версия: %1</translation>
+        <translation>Версия: %1</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Каталог установки: %1</source>
-            <translation>Каталог установки: %1</translation>
+        <translation>Каталог установки: %1</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+12"/>
+        <source>Программы останутся на диске. После удаления записей штатное удаление через список может стать недоступным.</source>
+        <translation>Программы останутся на диске. После удаления записей штатное удаление через список может стать недоступным.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Карантин относится только к остаткам. Действия деинсталляторов и удаление пакетов Store он не отменяет. В тестовом прогоне показано текущее состояние до удаления.</source>
+        <translation>Карантин относится только к остаткам. Действия деинсталляторов и удаление пакетов Store он не отменяет. В тестовом прогоне показано текущее состояние до удаления.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Принудительное удаление: штатный деинсталлятор не запускается, выполняется только поиск и удаление остатков.</source>
-            <translation>Принудительное удаление: штатный деинсталлятор не запускается, выполняется только поиск и удаление остатков.</translation>
+        <translation>Принудительное удаление: штатный деинсталлятор не запускается, выполняется только поиск и удаление остатков.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>У программы нет команды удаления. Будет выполнен только поиск остатков.</source>
-            <translation>У программы нет команды удаления. Будет выполнен только поиск остатков.</translation>
+        <translation>У программы нет команды удаления. Будет выполнен только поиск остатков.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Сначала запустить штатный деинсталлятор</source>
-            <translation>Сначала запустить штатный деинсталлятор</translation>
+        <translation>Сначала запустить штатный деинсталлятор</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Команда: %1</source>
-            <translation>Команда: %1</translation>
+        <translation>Команда: %1</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Режим удаления остатков:</source>
-            <translation>Режим удаления остатков:</translation>
+        <translation>Режим удаления остатков:</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Карантин с возможностью восстановления</source>
-            <translation>Карантин с возможностью восстановления</translation>
+        <translation>Карантин с возможностью восстановления</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Удалить сразу (без возможности отмены)</source>
-            <translation>Удалить сразу (без возможности отмены)</translation>
+        <translation>Удалить сразу (без возможности отмены)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Тестовый прогон: показать план</source>
-            <translation>Тестовый прогон: показать план</translation>
+        <translation>Тестовый прогон: показать план</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Низкая уверенность по умолчанию не отмечается: такие записи нужно включать вручную.</source>
-            <translation>Низкая уверенность по умолчанию не отмечается: такие записи нужно включать вручную.</translation>
+        <translation>Низкая уверенность по умолчанию не отмечается: такие записи нужно включать вручную.</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+38"/>
-        <location line="+85"/>
+        <location line="+39"/>
+        <location line="+86"/>
         <source>Отмена</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location line="-120"/>
+        <location line="-122"/>
         <source>Продолжить</source>
-            <translation>Продолжить</translation>
+        <translation>Продолжить</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+74"/>
         <source>Отметить всё</source>
-            <translation>Отметить всё</translation>
+        <translation>Отметить всё</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Снять всё</source>
-            <translation>Снять всё</translation>
+        <translation>Снять всё</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Экспорт в XML…</source>
-            <translation>Экспорт в XML…</translation>
+        <translation>Экспорт в XML…</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Экспорт в JSON…</source>
-            <translation>Экспорт в JSON…</translation>
+        <translation>Экспорт в JSON…</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Процессы программы</source>
-            <translation>Процессы программы</translation>
+        <translation>Процессы программы</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Обновить</source>
-            <translation>Обновить</translation>
+        <translation>Обновить</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Завершить выбранные</source>
-            <translation>Завершить выбранные</translation>
+        <translation>Завершить выбранные</translation>
     </message>
     <message>
-        <location line="+17"/>
-        <location line="+376"/>
+        <location line="+18"/>
+        <location line="+460"/>
         <source>Удалить отмеченные…</source>
-            <translation>Удалить отмеченные…</translation>
+        <translation>Удалить отмеченные…</translation>
     </message>
     <message>
-        <location line="-344"/>
+        <location line="-428"/>
         <source>Открыть карантин…</source>
-            <translation>Открыть карантин…</translation>
+        <translation>Открыть карантин…</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Сохранить журнал…</source>
-            <translation>Сохранить журнал…</translation>
+        <translation>Сохранить журнал…</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Готово</source>
-            <translation>Готово</translation>
+        <translation>Готово</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+19"/>
+        <source>Начать последовательное удаление? Карантин не восстановит удалённые программы и пакеты Store.</source>
+        <translation>Начать последовательное удаление? Карантин не восстановит удалённые программы и пакеты Store.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Запуск штатного деинсталлятора…</source>
-            <translation>Запуск штатного деинсталлятора…</translation>
+        <translation>Запуск штатного деинсталлятора…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Дождитесь завершения работы деинсталлятора. После него будет выполнен поиск остатков.</source>
-            <translation>Дождитесь завершения работы деинсталлятора. После него будет выполнен поиск остатков.</translation>
+        <translation>Дождитесь завершения работы деинсталлятора. После него будет выполнен поиск остатков.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Мастер удаления</source>
-            <translation>Мастер удаления</translation>
+        <translation>Мастер удаления</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Не удалось запустить деинсталлятор: %1</source>
-            <translation>Не удалось запустить деинсталлятор: %1</translation>
+        <translation>Не удалось запустить деинсталлятор: %1</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+16"/>
+        <source>Ожидание завершения текущей программы…</source>
+        <translation>Ожидание завершения текущей программы…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Запуск деинсталлятора отменён пользователем.</source>
-            <translation>Запуск деинсталлятора отменён пользователем.</translation>
+        <translation>Запуск деинсталлятора отменён пользователем.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Останавливаем штатный деинсталлятор…</source>
-            <translation>Останавливаем штатный деинсталлятор…</translation>
+        <translation>Останавливаем штатный деинсталлятор…</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Останавливаем поиск остатков…</source>
-            <translation>Останавливаем поиск остатков…</translation>
+        <translation>Останавливаем поиск остатков…</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Операция отменена</source>
+        <translation>Операция отменена</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/batchwizard.cpp" line="+29"/>
+        <source>Удаление записей из списка</source>
+        <translation>Удаление записей из списка</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="-68"/>
+        <source>Пакетное удаление</source>
+        <translation>Пакетное удаление</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Очистка отменена</source>
+        <translation>Очистка отменена</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Очередь отменена</source>
+        <translation>Очередь отменена</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Очистка не выполнялась.</source>
+        <translation>Очистка не выполнялась.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="+369"/>
+        <source>Итоги очереди</source>
+        <translation>Итоги очереди</translation>
     </message>
     <message>
         <location line="+10"/>
-        <source>Операция отменена</source>
-            <translation>Операция отменена</translation>
+        <source>Удаление %1 из %2: %3</source>
+        <translation>Удаление %1 из %2: %3</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+383"/>
+        <location line="+4"/>
+        <source>Отмена остановит очередь после текущей программы.</source>
+        <translation>Отмена остановит очередь после текущей программы.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Удаление пакетов недоступно.</source>
+        <translation>Удаление пакетов недоступно.</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>%1 из %2: %3
+%4</source>
+        <translation>%1 из %2: %3
+%4</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Запись в списке программ</source>
+        <translation>Запись в списке программ</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Запись изменилась или недоступна.</source>
+        <translation>Запись изменилась или недоступна.</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Удаление через Microsoft Store</source>
+        <translation>Удаление через Microsoft Store</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="-295"/>
+        <location line="+441"/>
         <source>Штатный деинсталлятор</source>
-            <translation>Штатный деинсталлятор</translation>
+        <translation>Штатный деинсталлятор</translation>
     </message>
     <message>
-        <location line="-383"/>
+        <location line="+3"/>
+        <source>Только запись</source>
+        <translation>Только запись</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Только поиск остатков</source>
+        <translation>Только поиск остатков</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Пропуск: нет допустимого ключа Uninstall</source>
+        <translation>Пропуск: нет допустимого ключа Uninstall</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Пропуск: пакет не поддерживается</source>
+        <translation>Пропуск: пакет не поддерживается</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Пропуск: нет команды удаления</source>
+        <translation>Пропуск: нет команды удаления</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Удалено</source>
+        <translation>Удалено</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Ошибка</source>
+        <translation>Ошибка</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Отменено</source>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>
+    Очистка: %1</source>
+        <translation>
+    Очистка: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>нет операций</source>
+        <translation>нет операций</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Тестовый прогон: программы и записи не изменялись.</source>
+        <translation>Тестовый прогон: программы и записи не изменялись.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Успешно: %1, ошибок: %2, пропущено: %3, отменено: %4</source>
+        <translation>Успешно: %1, ошибок: %2, пропущено: %3, отменено: %4</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Исключено: защищённый объект или пересечение с другой установкой: %1</source>
+        <translation>Исключено: защищённый объект или пересечение с другой установкой: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="-441"/>
         <source>%1
 
 Продолжить поиск остатков?</source>
-            <translation>%1
+        <translation>%1
 
 Продолжить поиск остатков?</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Удаление не выполнено</source>
-            <translation>Удаление не выполнено</translation>
+        <translation>Удаление не выполнено</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Поиск остатков недоступен</source>
-            <translation>Поиск остатков недоступен</translation>
+        <translation>Поиск остатков недоступен</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Для этой платформы поиск остатков ещё не реализован. Штатный деинсталлятор можно запустить, но глубокую очистку выполнить нельзя.</source>
-            <translation>Для этой платформы поиск остатков ещё не реализован. Штатный деинсталлятор можно запустить, но глубокую очистку выполнить нельзя.</translation>
+        <translation>Для этой платформы поиск остатков ещё не реализован. Штатный деинсталлятор можно запустить, но глубокую очистку выполнить нельзя.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Поиск остатков…</source>
-            <translation>Поиск остатков…</translation>
+        <translation>Поиск остатков…</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Сканируются файловая система и реестр.</source>
-            <translation>Сканируются файловая система и реестр.</translation>
+        <translation>Сканируются файловая система и реестр.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+8"/>
+        <source>Проверка записей списка…</source>
+        <translation>Проверка записей списка…</translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>Поиск: %1
 Пройдено источников: %2 из %3</source>
-            <translation>Поиск: %1
+        <translation>Поиск: %1
 Пройдено источников: %2 из %3</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Поиск отменён</source>
-            <translation>Поиск отменён</translation>
+        <translation>Поиск отменён</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location filename="../src/ui/batchwizard.cpp" line="-187"/>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="+0"/>
         <source>Найденные остатки не удалялись.</source>
-            <translation>Найденные остатки не удалялись.</translation>
+        <translation>Найденные остатки не удалялись.</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="+11"/>
         <source>Остатки не найдены</source>
-            <translation>Остатки не найдены</translation>
+        <translation>Остатки не найдены</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Следов программы в файловой системе и реестре не найдено.</source>
-            <translation>Следов программы в файловой системе и реестре не найдено.</translation>
+        <translation>Следов программы в файловой системе и реестре не найдено.</translation>
     </message>
     <message>
         <location line="+19"/>
         <source>Управление процессами недоступно на этой платформе.</source>
-            <translation>Управление процессами недоступно на этой платформе.</translation>
+        <translation>Управление процессами недоступно на этой платформе.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+33"/>
         <source>PID %1</source>
-            <translation>PID %1</translation>
+        <translation>PID %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 (PID %2)</source>
-            <translation>%1 (PID %2)</translation>
+        <translation>%1 (PID %2)</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Запущены процессы программы: %1. Их можно завершить перед удалением.</source>
-            <translation>Запущены процессы программы: %1. Их можно завершить перед удалением.</translation>
+        <translation>Запущены процессы программы: %1. Их можно завершить перед удалением.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Процессы программы не запущены.</source>
-            <translation>Процессы программы не запущены.</translation>
+        <translation>Процессы программы не запущены.</translation>
     </message>
     <message>
         <location line="+27"/>
         <source>Процессы</source>
-            <translation>Процессы</translation>
+        <translation>Процессы</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>В списке нет процессов программы.</source>
-            <translation>В списке нет процессов программы.</translation>
+        <translation>В списке нет процессов программы.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Завершить все процессы программы (%1)?</source>
-            <translation>Завершить все процессы программы (%1)?</translation>
+        <translation>Завершить все процессы программы (%1)?</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Завершить выбранные процессы (%1)?</source>
-            <translation>Завершить выбранные процессы (%1)?</translation>
+        <translation>Завершить выбранные процессы (%1)?</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+23"/>
+        <location line="+25"/>
         <source>Завершение процессов</source>
-            <translation>Завершение процессов</translation>
+        <translation>Завершение процессов</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-24"/>
         <source>
 
 Несохранённые данные программы могут быть потеряны.</source>
-            <translation>
+        <translation>
 
 Несохранённые данные программы могут быть потеряны.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+17"/>
         <source>PID %1: %2</source>
-            <translation>PID %1: %2</translation>
+        <translation>PID %1: %2</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>не удалось завершить</source>
-            <translation>не удалось завершить</translation>
+        <translation>не удалось завершить</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Не удалось завершить:
 %1</source>
-            <translation>Не удалось завершить:
+        <translation>Не удалось завершить:
 %1</translation>
     </message>
     <message>
-        <location line="+11"/>
-        <location line="+19"/>
-        <location line="+176"/>
-        <source>Удаление остатков</source>
-            <translation>Удаление остатков</translation>
+        <location line="+14"/>
+        <source>Конфликт выбора</source>
+        <translation>Конфликт выбора</translation>
     </message>
     <message>
-        <location line="-194"/>
+        <location line="+1"/>
+        <source>В отмеченном каталоге или ключе есть неотмеченный объект. Снимите отметку с родителя или отметьте все вложенные объекты.</source>
+        <translation>В отмеченном каталоге или ключе есть неотмеченный объект. Снимите отметку с родителя или отметьте все вложенные объекты.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+22"/>
+        <location line="+185"/>
+        <source>Удаление остатков</source>
+        <translation>Удаление остатков</translation>
+    </message>
+    <message>
+        <location line="-206"/>
         <source>Не выбрано ни одного остатка.</source>
-            <translation>Не выбрано ни одного остатка.</translation>
+        <translation>Не выбрано ни одного остатка.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Будет обработано остатков: %1.
 Режим: %2.</source>
-            <translation>Будет обработано остатков: %1.
+        <translation>Будет обработано остатков: %1.
 Режим: %2.</translation>
     </message>
     <message>
@@ -1030,7 +1229,7 @@
         <source>
 
 Процессы программы всё ещё запущены (%1). Удаление занятых файлов может быть отложено до перезагрузки.</source>
-            <translation>
+        <translation>
 
 Процессы программы всё ещё запущены (%1). Удаление занятых файлов может быть отложено до перезагрузки.</translation>
     </message>
@@ -1038,8 +1237,17 @@
         <location line="+5"/>
         <source>
 
+Удалить только записи из списка? Программы останутся на диске, но их штатное удаление через список может стать недоступным.</source>
+        <translation>
+
+Удалить только записи из списка? Программы останутся на диске, но их штатное удаление через список может стать недоступным.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>
+
 Немедленное удаление нельзя отменить.</source>
-            <translation>
+        <translation>
 
 Немедленное удаление нельзя отменить.</translation>
     </message>
@@ -1048,54 +1256,55 @@
         <source>
 
 Тестовый прогон ничего не изменит.</source>
-            <translation>
+        <translation>
 
 Тестовый прогон ничего не изменит.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Удаление остатков…</source>
-            <translation>Удаление остатков…</translation>
+        <translation>Удаление остатков…</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Обрабатывается записей: %1. Не закрывайте мастер.</source>
-            <translation>Обрабатывается записей: %1. Не закрывайте мастер.</translation>
+        <translation>Обрабатывается записей: %1. Не закрывайте мастер.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>Остатки перемещены в карантин</source>
-            <translation>Остатки перемещены в карантин</translation>
+        <translation>Остатки перемещены в карантин</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Удаление завершено</source>
-            <translation>Удаление завершено</translation>
+        <translation>Удаление завершено</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location filename="../src/ui/batchwizard.cpp" line="+15"/>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="+3"/>
         <source>Тестовый прогон завершён</source>
-            <translation>Тестовый прогон завершён</translation>
+        <translation>Тестовый прогон завершён</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location filename="../src/ui/removalwizarddialog.cpp" line="+28"/>
         <source>Найдено остатков: %1. Отмечено к удалению: %2.</source>
-            <translation>Найдено остатков: %1. Отмечено к удалению: %2.</translation>
+        <translation>Найдено остатков: %1. Отмечено к удалению: %2.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+14"/>
         <source>Показать план…</source>
-            <translation>Показать план…</translation>
+        <translation>Показать план…</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+15"/>
         <source>Экспорт остатков в XML</source>
-            <translation>Экспорт остатков в XML</translation>
+        <translation>Экспорт остатков в XML</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>XML (*.xml);;Все файлы (*)</source>
-            <translation>XML (*.xml);;Все файлы (*)</translation>
+        <translation>XML (*.xml);;Все файлы (*)</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -1103,65 +1312,65 @@
         <location line="+12"/>
         <location line="+4"/>
         <source>Экспорт остатков</source>
-            <translation>Экспорт остатков</translation>
+        <translation>Экспорт остатков</translation>
     </message>
     <message>
         <location line="-19"/>
         <location line="+16"/>
         <source>Не удалось сохранить файл: %1</source>
-            <translation>Не удалось сохранить файл: %1</translation>
+        <translation>Не удалось сохранить файл: %1</translation>
     </message>
     <message>
         <location line="-13"/>
         <location line="+16"/>
         <source>Список остатков сохранён.</source>
-            <translation>Список остатков сохранён.</translation>
+        <translation>Список остатков сохранён.</translation>
     </message>
     <message>
         <location line="-11"/>
         <source>Экспорт остатков в JSON</source>
-            <translation>Экспорт остатков в JSON</translation>
+        <translation>Экспорт остатков в JSON</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>JSON (*.json);;Все файлы (*)</source>
-            <translation>JSON (*.json);;Все файлы (*)</translation>
+        <translation>JSON (*.json);;Все файлы (*)</translation>
     </message>
     <message>
         <location line="+40"/>
         <source>Сохранить журнал</source>
-            <translation>Сохранить журнал</translation>
+        <translation>Сохранить журнал</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Текстовый файл (*.txt);;Все файлы (*)</source>
-            <translation>Текстовый файл (*.txt);;Все файлы (*)</translation>
+        <translation>Текстовый файл (*.txt);;Все файлы (*)</translation>
     </message>
     <message>
         <location line="+8"/>
         <location line="+4"/>
         <source>Журнал</source>
-            <translation>Журнал</translation>
+        <translation>Журнал</translation>
     </message>
     <message>
         <location line="-3"/>
         <source>Не удалось сохранить журнал: %1</source>
-            <translation>Не удалось сохранить журнал: %1</translation>
+        <translation>Не удалось сохранить журнал: %1</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Журнал сохранён.</source>
-            <translation>Журнал сохранён.</translation>
+        <translation>Журнал сохранён.</translation>
     </message>
     <message>
         <location line="+23"/>
         <source>Дождитесь завершения удаления остатков.</source>
-            <translation>Дождитесь завершения удаления остатков.</translation>
+        <translation>Дождитесь завершения удаления остатков.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Дождитесь завершения работы штатного деинсталлятора.</source>
-            <translation>Дождитесь завершения работы штатного деинсталлятора.</translation>
+        <translation>Дождитесь завершения работы штатного деинсталлятора.</translation>
     </message>
 </context>
 <context>
@@ -1169,32 +1378,32 @@
     <message>
         <location filename="../src/core/uninstallrunner.cpp" line="+50"/>
         <source>Деинсталлятор уже запущен.</source>
-            <translation>Деинсталлятор уже запущен.</translation>
+        <translation>Деинсталлятор уже запущен.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>В записи программы нет команды удаления.</source>
-            <translation>В записи программы нет команды удаления.</translation>
+        <translation>В записи программы нет команды удаления.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>Не удалось запустить деинсталлятор.</source>
-            <translation>Не удалось запустить деинсталлятор.</translation>
+        <translation>Не удалось запустить деинсталлятор.</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Запуск деинсталлятора отменён.</source>
-            <translation>Запуск деинсталлятора отменён.</translation>
+        <translation>Запуск деинсталлятора отменён.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Штатный деинсталлятор завершился успешно.</source>
-            <translation>Штатный деинсталлятор завершился успешно.</translation>
+        <translation>Штатный деинсталлятор завершился успешно.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Штатный деинсталлятор завершился с кодом %1.</source>
-            <translation>Штатный деинсталлятор завершился с кодом %1.</translation>
+        <translation>Штатный деинсталлятор завершился с кодом %1.</translation>
     </message>
 </context>
 </TS>

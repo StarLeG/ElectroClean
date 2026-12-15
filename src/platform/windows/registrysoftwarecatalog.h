@@ -48,6 +48,21 @@ public:
      * @return true только для непосредственного подраздела допустимой ветки.
      */
     static bool isProgramKey(const QString &path);
+
+    /**
+     * @brief Сверяет идентичность установки перед удалением записи.
+     * @param[in] program Снимок выбранной строки.
+     * @return true для неизменившейся записи из известной ветки Uninstall.
+     */
+    static bool matchesProgram(const InstalledProgram &program);
+
+    /**
+     * @brief Читает поля открытой записи тем же способом, что каталог.
+     * @param[in] program Исходная установка.
+     * @param[in] record Текущая запись или снимок INI.
+     * @return true, если основные сведения об установке совпадают.
+     */
+    static bool matchesRecord(const InstalledProgram &program, const QSettings &record);
 };
 
 } // namespace electroclean

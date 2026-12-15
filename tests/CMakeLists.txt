@@ -85,6 +85,14 @@ qt_add_executable(tst_leftoverremover tst_leftoverremover.cpp)
 target_link_libraries(tst_leftoverremover PRIVATE ElectroClean::core Qt6::Test)
 add_test(NAME leftoverremover COMMAND tst_leftoverremover)
 
+qt_add_executable(tst_batchremoval tst_batchremoval.cpp)
+target_link_libraries(tst_batchremoval PRIVATE ElectroClean::core Qt6::Test)
+add_test(NAME batchremoval COMMAND tst_batchremoval)
+
+qt_add_executable(tst_integration_batchremoval tst_integration_batchremoval.cpp)
+target_link_libraries(tst_integration_batchremoval PRIVATE ElectroClean::ui Qt6::Test)
+add_test(NAME integration_batchremoval COMMAND tst_integration_batchremoval)
+
 qt_add_executable(tst_integration_removalwizard tst_integration_removalwizard.cpp)
 target_link_libraries(tst_integration_removalwizard PRIVATE ElectroClean::ui Qt6::Test)
 add_test(NAME integration_removalwizard COMMAND tst_integration_removalwizard)

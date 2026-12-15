@@ -72,6 +72,14 @@ private slots:
             RegistrySoftwareCatalog::programsInHive(hive, root, QStringLiteral("x86"), cancelled);
         QCOMPARE(hive.group(), QStringLiteral("Uninstall"));
         QCOMPARE(programs.size(), 2);
+        QVERIFY(!RegistrySoftwareCatalog::matchesProgram(InstalledProgram{}));
+        const auto editorRecord = programs.first();
+        hive.beginGroup(QStringLiteral("Editor"));
+        QVERIFY(RegistrySoftwareCatalog::matchesRecord(editorRecord, hive));
+        hive.setValue(QStringLiteral("DisplayName"), QStringLiteral("Новая установка"));
+        QVERIFY(!RegistrySoftwareCatalog::matchesRecord(editorRecord, hive));
+        hive.setValue(QStringLiteral("DisplayName"), QStringLiteral("Редактор"));
+        hive.endGroup();
         for (const auto &program : programs) {
             QCOMPARE(program.architecture, QStringLiteral("x86"));
             QVERIFY(RegistrySoftwareCatalog::isProgramKey(program.registryPath));

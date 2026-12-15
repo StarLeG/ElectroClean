@@ -7,6 +7,7 @@
 
 #include "appxcatalog.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -117,6 +118,7 @@ AppxPackageInfo readPackage(const winrt::Windows::ApplicationModel::Package &pac
     const auto id = package.Id();
     const auto version = id.Version();
     AppxPackageInfo info;
+    info.fullName = fromWinrt(id.FullName());
     info.name = fromWinrt(id.Name());
     info.familyName = fromWinrt(id.FamilyName());
     info.architecture = architectureName(id.Architecture());
@@ -147,6 +149,7 @@ AppxPackageInfo readPackage(const winrt::Windows::ApplicationModel::Package &pac
 InstalledProgram programFromAppx(const AppxPackageInfo &info)
 {
     InstalledProgram program;
+    program.packageFullName = info.fullName;
     program.identifier = info.familyName.isEmpty() ? info.name : info.familyName;
     program.name = info.displayName.trimmed();
     if (program.name.isEmpty() ||
@@ -196,6 +199,41 @@ QList<InstalledProgram> appxPrograms(const std::atomic_bool &cancelled, QString 
         error = fromWinrt(failure.message());
     }
     return programs;
+}
+
+bool matchesAppxPackage(const InstalledProgram &program, const QString &familyName,
+                        const QString &fullName)
+{
+    return program.group == ProgramGroup::Store && program.source == QStringLiteral("appx") &&
+           !fullName.isEmpty() && !familyName.isEmpty() && program.packageFullName == fullName &&
+           program.identifier == familyName;
+}
+
+QString removeAppxPackage(const InstalledProgram &program)
+{
+    const auto unavailable = QCoreApplication::translate("Appx", "Пакет не найден или обновлён.");
+    if (!matchesAppxPackage(program, program.identifier, program.packageFullName))
+        return unavailable;
+    try {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+        const auto cleanup = qScopeGuard([] { winrt::uninit_apartment(); });
+        using namespace winrt::Windows::Management::Deployment;
+        const PackageManager manager;
+        const auto packages = manager.FindPackagesForUserWithPackageTypes(L"", PackageTypes::Main);
+        for (const auto &package : packages) {
+            const auto id = package.Id();
+            if (!matchesAppxPackage(program, fromWinrt(id.FamilyName()), fromWinrt(id.FullName())))
+                continue;
+            const auto result = manager.RemovePackageAsync(id.FullName()).get();
+            winrt::check_hresult(result.ExtendedErrorCode());
+            return fromWinrt(result.ErrorText());
+        }
+    } catch (const winrt::hresult_error &failure) {
+        return QCoreApplication::translate("Appx", "Ошибка Windows (%1): %2")
+            .arg(failure.code().value)
+            .arg(fromWinrt(failure.message()));
+    }
+    return unavailable;
 }
 
 } // namespace electroclean

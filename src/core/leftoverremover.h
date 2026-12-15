@@ -206,9 +206,12 @@ public:
      * @brief Выполняет удаление выбранных остатков.
      * @param[in] leftovers Выбранные пользователем остатки.
      * @param[in] options Режим и параметры карантина.
+     * @param[in] verify Проверка перед изменением каждого объекта; непустая причина запрещает
+     * операцию.
      * @return Подробный журнал и счётчики операции.
      */
-    RemovalReport remove(const QList<Leftover> &leftovers, const RemovalOptions &options);
+    RemovalReport remove(const QList<Leftover> &leftovers, const RemovalOptions &options,
+                         const std::function<QString(const Leftover &)> &verify = {});
 
     /**
      * @brief Возвращает содержимое карантинного сеанса на исходные места.
