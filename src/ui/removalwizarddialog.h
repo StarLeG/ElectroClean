@@ -8,7 +8,9 @@
 #ifndef ELECTROCLEAN_UI_REMOVALWIZARDDIALOG_H
 #define ELECTROCLEAN_UI_REMOVALWIZARDDIALOG_H
 
+#include "batchremoval.h"
 #include "leftoverremover.h"
+#include <optional>
 #include "platforminterfaces.h"
 
 #include <atomic>
@@ -33,7 +35,7 @@ class LeftoverTreeModel;
 class UninstallRunner;
 
 /**
- * @brief Проводит пользователя через удаление одной программы.
+ * @brief Проводит пользователя через удаление одной программы или пакета программ.
  *
  * Порядок шагов: выбор режима и штатного деинсталлятора, ожидание и поиск
  * остатков в фоне, просмотр дерева с флажками и списка процессов, удаление в
@@ -70,6 +72,15 @@ public:
     RemovalWizardDialog(const InstalledProgram &program, ILeftoverScanner *scanner,
                         LeftoverRemover *remover, IProcessManager *processManager, bool force,
                         QWidget *parent = nullptr);
+
+    /** @brief Создаёт мастер для снимка выбора в таблице.
+     * @param[in] batch Очередь в порядке строк на экране.
+     * @param[in] parent Родительское окно.
+     */
+    explicit RemovalWizardDialog(BatchRemoval batch, QWidget *parent = nullptr);
+    /** @brief Отменяет очередь без прерывания активного деинсталлятора и блокирует Esc при очистке.
+     */
+    void reject() override;
 
     /** @brief Останавливает фоновые задачи и деинсталлятор до уничтожения. */
     ~RemovalWizardDialog() override;
@@ -190,7 +201,42 @@ private:
     /** @brief Обновляет подпись кнопки удаления под выбранный режим. */
     void updateRemovalButton();
 
-    InstalledProgram m_program;   /**< Удаляемая программа. */
+    /** @brief Создаёт платформенные зависимости для обычного и пакетного мастера. */
+    void initializePlatform();
+    /** @brief Запускает следующую строку или переходит к общему поиску. */
+    void advanceBatch();
+    /** @brief Принимает результат текущего исполнителя.
+     * @param[in] index Индекс запуска.
+     * @param[in] success Признак успешного завершения.
+     * @param[in] message Подробности для журнала.
+     */
+    void finishBatchRow(qsizetype index, bool success, const QString &message);
+    /** @brief Формирует дерево в рабочем потоке.
+     * @param[in] indices Разрешённые индексы с учётом режима и исхода деинсталляции.
+     * @return Общие кандидаты.
+     */
+    QList<Leftover> scanBatch(const QList<qsizetype> &indices);
+    /** @brief Формирует строки предпросмотра или отчёта.
+     * @param[in] final Включить итоговые счётчики.
+     * @return Описание очереди.
+     */
+    QStringList batchSummary(bool final) const;
+    /** @brief Проверяет режим работы только с записями. */
+    bool recordsOnly() const { return m_batch && m_batch->operation == BatchMode::Records; }
+    /** @brief Перепроверяет выбранные ключи и вызывает слой очистки вне GUI.
+     * @param[in] selected Проверенный набор объектов.
+     * @param[in] options Режим и параметры карантина.
+     * @return Общий журнал операций.
+     */
+    RemovalReport applySelection(QList<Leftover> selected, const RemovalOptions &options);
+
+    std::optional<BatchRemoval> m_batch; /**< Для одиночной классической программы не нужен. */
+    BatchCandidates m_candidates;        /**< Источники объектов общего дерева. */
+    qsizetype m_activeRow = -1;          /**< Номер текущего запуска. */
+    QFutureWatcher<QString> *m_packageWatcher = nullptr; /**< Удаление пакета Store. */
+    std::function<QString(const InstalledProgram &)> m_removePackage;
+    std::function<bool(const InstalledProgram &)> m_matchesRecord;
+    InstalledProgram m_program;   /**< Одиночная установка или заголовок общего отчёта. */
     bool m_force = false;         /**< Принудительное удаление. */
     bool m_confirmRemoval = true; /**< Спрашивать подтверждение (в тестах выключено). */
     QString m_quarantineRoot;     /**< Корень карантина; пусто — каталог приложения. */
@@ -236,6 +282,7 @@ private:
     QPushButton *m_openQuarantine = nullptr;      /**< Открыть каталог карантина. */
     QPushButton *m_saveReportButton = nullptr;    /**< Сохранить журнал. */
 
+    friend class BatchWizardTest;         /**< Проверяет переходы с изолированными исполнителями. */
     friend class RemovalWizardDialogTest; /**< Тест вызывает шаги мастера напрямую. */
 };
 

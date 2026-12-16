@@ -183,6 +183,30 @@ class LeftoverRemoverTest : public QObject
     Q_OBJECT
 
 private slots:
+    /** @brief Одноимённые ключ и значение независимы; отказ сверки не меняет запись. */
+    void remove_checksEachRecordAndDistinguishesValue()
+    {
+        auto backend = std::make_unique<FakeRegistryBackup>();
+        auto *registry = backend.get();
+        LeftoverRemover remover(nullptr, std::move(backend));
+        const QString root = QStringLiteral("HKCU\\Software\\ElectroCleanTest");
+        Leftover key{root + QStringLiteral("\\Sample"), MatchConfidence::High, {}, true, {}};
+        auto value = key;
+        value.registryValueName = QStringLiteral("Sample");
+        auto stale = key;
+        stale.path = root + QStringLiteral("\\Other");
+        RemovalOptions options;
+        options.mode = RemovalMode::Delete;
+        const auto report =
+            remover.remove({key, value, stale}, options, [&stale](const Leftover &item) {
+                return item.path == stale.path ? QStringLiteral("changed") : QString();
+            });
+        QCOMPARE(report.deletedCount, 2);
+        QCOMPARE(report.skippedCount, 1);
+        QCOMPARE(registry->removedKeys, QStringList{key.path});
+        QCOMPARE(registry->removedValues, QStringList{root + QStringLiteral("|Sample")});
+    }
+
     void init();
 
     /** @brief Тестовый прогон ничего не меняет и показывает план. */

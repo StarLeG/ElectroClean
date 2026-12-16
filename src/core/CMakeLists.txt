@@ -6,6 +6,8 @@ qt_add_library(
     projectinfo.h
     projectinfo.cpp
     platforminterfaces.h
+    batchremoval.h
+    batchremoval.cpp
     programlistmodel.h
     programlistmodel.cpp
     programfilterproxy.h

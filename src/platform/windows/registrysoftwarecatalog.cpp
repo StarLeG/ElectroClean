@@ -89,4 +89,33 @@ bool RegistrySoftwareCatalog::isProgramKey(const QString &path)
     return false;
 }
 
+bool RegistrySoftwareCatalog::matchesProgram(const InstalledProgram &program)
+{
+    const auto &path = program.registryPath;
+    if (!isProgramKey(path) || path.section(QLatin1Char('\\'), -1) != program.identifier)
+        return false;
+    QSettings registry(path.section(QLatin1Char('\\'), 0, -2), QSettings::NativeFormat);
+    registry.setFallbacksEnabled(false);
+    if (!registry.childGroups().contains(program.identifier))
+        return false;
+    registry.beginGroup(program.identifier);
+    return matchesRecord(program, registry);
+}
+
+bool RegistrySoftwareCatalog::matchesRecord(const InstalledProgram &program,
+                                            const QSettings &record)
+{
+    QMap<QString, QString> values;
+    const auto keys = record.childKeys();
+    for (const auto &key : keys)
+        values.insert(key, record.value(key).toString());
+    const auto current =
+        programFromUninstallValues(program.identifier, values, program.architecture);
+    return record.status() == QSettings::NoError && current && current->name == program.name &&
+           current->publisher == program.publisher && current->version == program.version &&
+           current->installLocation == program.installLocation &&
+           current->source == program.source && current->installDate == program.installDate &&
+           current->uninstallString == program.uninstallString;
+}
+
 } // namespace electroclean

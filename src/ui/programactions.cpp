@@ -10,6 +10,9 @@
 #include "programfilterproxy.h"
 #include "programlistmodel.h"
 #include "removalwizarddialog.h"
+#ifdef Q_OS_WIN
+#include "registrysoftwarecatalog.h"
+#endif
 
 #include <algorithm>
 
@@ -87,6 +90,20 @@ QString fieldText(const InstalledProgram &program, const QString &field)
     return lines.join(QLatin1Char('\n'));
 }
 
+/** @brief Отбирает ключи, поддерживаемые платформой.
+ * @param[in] path Путь к записи каталога.
+ * @return true для допустимых ключей Uninstall.
+ */
+bool validProgramKey(const QString &path)
+{
+#ifdef Q_OS_WIN
+    return RegistrySoftwareCatalog::isProgramKey(path);
+#else
+    Q_UNUSED(path)
+    return false;
+#endif
+}
+
 } // namespace
 
 ProgramActions::ProgramActions(QTableView *table, ProgramFilterProxy *proxy,
@@ -102,13 +119,19 @@ ProgramActions::ProgramActions(QTableView *table, ProgramFilterProxy *proxy,
         m_table->addAction(action);
         return action;
     };
-    m_uninstall = command(QStringLiteral("actionUninstall"), tr("Удалить…\tDel"));
-    m_uninstall->setEnabled(false);
-    connect(m_uninstall, &QAction::triggered, this, [this] { removeProgram(false); });
+    m_uninstall = command(QStringLiteral("actionUninstall"), tr("Удалить…"));
+    m_uninstall->setShortcut(QKeySequence(Qt::Key_Delete));
+    connect(m_uninstall, &QAction::triggered, this,
+            [this] { removePrograms(BatchMode::Uninstall); });
     m_forceUninstall =
-        command(QStringLiteral("actionForceUninstall"), tr("Принудительно удалить…\tShift+Del"));
-    m_forceUninstall->setEnabled(false);
-    connect(m_forceUninstall, &QAction::triggered, this, [this] { removeProgram(true); });
+        command(QStringLiteral("actionForceUninstall"), tr("Принудительно удалить…"));
+    m_forceUninstall->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Delete));
+    connect(m_forceUninstall, &QAction::triggered, this,
+            [this] { removePrograms(BatchMode::Force); });
+    m_removeRecords =
+        command(QStringLiteral("actionRemoveRecords"), tr("Удалить только записи из списка…"));
+    connect(m_removeRecords, &QAction::triggered, this,
+            [this] { removePrograms(BatchMode::Records); });
     m_menu->addSeparator();
     m_folder = command(QStringLiteral("actionFolder"), tr("Открыть папку установки"));
     m_registry = command(QStringLiteral("actionRegistry"), tr("Открыть в редакторе реестра"));
@@ -181,9 +204,10 @@ void ProgramActions::updateActions()
 {
     const auto programs = selection();
     const bool single = programs.size() == 1;
-    const bool removable = single && !programs.first().uninstallString.trimmed().isEmpty();
-    m_uninstall->setEnabled(removable);
-    m_forceUninstall->setEnabled(removable);
+    m_uninstall->setEnabled(BatchRemoval(programs, BatchMode::Uninstall).hasWork());
+    m_forceUninstall->setEnabled(BatchRemoval(programs, BatchMode::Force).hasWork());
+    m_removeRecords->setEnabled(
+        BatchRemoval(programs, BatchMode::Records, validProgramKey).hasWork());
     m_properties->setEnabled(single);
     m_folder->setEnabled(single && !programs.first().installLocation.isEmpty());
     m_registry->setEnabled(single && !programs.first().registryPath.isEmpty());
@@ -228,13 +252,13 @@ void ProgramActions::openFolder()
                              tr("Не удалось открыть каталог программы."));
 }
 
-void ProgramActions::removeProgram(bool force)
+void ProgramActions::removePrograms(BatchMode mode)
 {
-    const auto programs = selection();
-    if (programs.size() != 1)
+    BatchRemoval batch(selection(), mode, validProgramKey);
+    if (!batch.hasWork())
         return;
 
-    RemovalWizardDialog dialog(programs.first(), force, m_table);
+    RemovalWizardDialog dialog(std::move(batch), m_table);
     dialog.exec();
     if (dialog.programListChanged())
         emit programListChanged();

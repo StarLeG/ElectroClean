@@ -60,7 +60,8 @@ struct InstalledProgram
     QString source;          /**< Откуда взята запись: реестр, пакетный менеджер. */
     ProgramGroup group = ProgramGroup::Applications; /**< Группа в списке. */
     bool isSystemComponent = false;                  /**< Системный компонент, а не приложение. */
-    bool isTracked = false; /**< Установка отслежена монитором установки. */
+    bool isTracked = false;  /**< Установка отслежена монитором установки. */
+    QString packageFullName; /**< Полное имя конкретной версии пакета Appx для удаления. */
 };
 
 /**

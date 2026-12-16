@@ -16,6 +16,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QRadioButton>
@@ -140,6 +141,32 @@ private slots:
         QCOMPARE(table->currentIndex().data().toString(), QStringLiteral("Zulu Pro"));
         QCOMPARE(search->text(), QStringLiteral("Studio"));
         QVERIFY(refresh->isEnabled());
+    }
+
+    /** @brief После фильтрации мастер получает все строки в порядке таблицы. */
+    void actions_batchPreservesOrder()
+    {
+        MainWindow window(nullptr, new CatalogBackend);
+        auto *table = window.findChild<QTableView *>();
+        QTRY_COMPARE(table->model()->rowCount(), 2);
+        window.findChild<QLineEdit *>()->setText(QStringLiteral("Studio"));
+        table->selectAll();
+        auto *force = window.findChild<QAction *>(QStringLiteral("actionForceUninstall"));
+        QVERIFY(force->isEnabled());
+        QCOMPARE(force->shortcut(), QKeySequence(Qt::SHIFT | Qt::Key_Delete));
+        bool correct = false;
+        QTimer::singleShot(0, &window, [&correct] {
+            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dialog)
+                return;
+            auto *list = dialog->findChild<QListWidget *>(QStringLiteral("batchPrograms"));
+            correct = list && list->count() == 2 &&
+                      list->item(0)->text().contains(QStringLiteral("Alpha")) &&
+                      list->item(1)->text().contains(QStringLiteral("Zulu"));
+            dialog->reject();
+        });
+        force->trigger();
+        QVERIFY(correct);
     }
 
     void actions_followSelectionAndSource()

@@ -31,6 +31,7 @@ private slots:
         info.displayName = QStringLiteral("Редактор");
         info.publisher = QStringLiteral("Example");
         info.architecture = QStringLiteral("x64");
+        info.fullName = QStringLiteral("Test.Editor_1.0.25.65535_x64__abcdefgh");
         info.version = {1, 0, 25, 65535};
         info.installDate = QDate(2025, 1, 2);
         const auto program = programFromAppx(info);
@@ -43,6 +44,11 @@ private slots:
         QCOMPARE(program.installDate, info.installDate);
         QVERIFY(!program.identifier.isEmpty());
         QVERIFY(program.uninstallString.isEmpty());
+        QCOMPARE(program.packageFullName, info.fullName);
+        QVERIFY(matchesAppxPackage(program, info.familyName, info.fullName));
+        QVERIFY(!matchesAppxPackage(program, info.familyName, QStringLiteral("new-version")));
+        QVERIFY(!matchesAppxPackage(program, QStringLiteral("other"), info.fullName));
+        QVERIFY(!removeAppxPackage(InstalledProgram{}).isEmpty());
         info.version = {2, 0, 0, 0};
         QCOMPARE(programFromAppx(info).identifier, program.identifier);
     }

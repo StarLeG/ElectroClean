@@ -15,6 +15,7 @@ qt_add_library(
     actionlogger.cpp
     removalwizarddialog.h
     removalwizarddialog.cpp
+    batchwizard.cpp
     quarantinedialog.h
     quarantinedialog.cpp)
 

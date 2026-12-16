@@ -380,7 +380,8 @@ LeftoverRemover::LeftoverRemover(std::unique_ptr<IDeferredDeleter> deferred,
 }
 
 RemovalReport LeftoverRemover::remove(const QList<Leftover> &leftovers,
-                                      const RemovalOptions &options)
+                                      const RemovalOptions &options,
+                                      const std::function<QString(const Leftover &)> &verify)
 {
     RemovalReport report;
     report.mode = options.mode;
@@ -408,7 +409,8 @@ RemovalReport LeftoverRemover::remove(const QList<Leftover> &leftovers,
             continue;
         }
 
-        const QString key = dedupKey(path);
+        const QString key =
+            dedupKey(path) + QChar::Null + leftover.registryValueName.toCaseFolded();
         if (seen.contains(key))
             continue;
         seen.insert(key);
@@ -428,6 +430,13 @@ RemovalReport LeftoverRemover::remove(const QList<Leftover> &leftovers,
         if (options.mode == RemovalMode::DryRun) {
             appendEntry(report, path, RemovalAction::Planned, removerText("Будет удалено."));
             continue;
+        }
+        if (verify) {
+            const QString reason = verify(leftover);
+            if (!reason.isEmpty()) {
+                appendEntry(report, path, RemovalAction::Skipped, reason);
+                continue;
+            }
         }
 
         if (registry) {

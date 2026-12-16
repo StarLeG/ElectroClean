@@ -19,6 +19,7 @@ class QTableView;
 
 namespace electroclean {
 
+enum class BatchMode;
 class ProgramFilterProxy;
 class ProgramListModel;
 
@@ -68,10 +69,11 @@ private:
     /** @brief Запрашивает подтверждение перед запуском редактора реестра. */
     void openRegistry();
     /**
-     * @brief Открывает мастер удаления для одной выбранной программы.
-     * @param[in] force true — не запускать штатный деинсталлятор.
+     * @brief Передаёт мастеру снимок выделения.
+     * @param[in] mode Вид операции для всех строк.
      */
-    void removeProgram(bool force);
+    void removePrograms(BatchMode mode);
+    QAction *m_removeRecords; /**< Удаление только регистрационных записей. */
 
     QTableView *m_table;
     ProgramFilterProxy *m_proxy;

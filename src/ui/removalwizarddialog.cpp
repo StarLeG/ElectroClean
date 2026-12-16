@@ -38,7 +38,9 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSet>
 #include <QStackedWidget>
+#include <utility>
 #include <QStandardPaths>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -83,6 +85,11 @@ RemovalWizardDialog::RemovalWizardDialog(const InstalledProgram &program, bool f
                                          QWidget *parent)
     : QDialog(parent), m_program(program), m_force(force)
 {
+    initializePlatform();
+}
+
+void RemovalWizardDialog::initializePlatform()
+{
 #ifdef Q_OS_WIN
     m_ownedScanner = std::make_unique<WindowsLeftoverScanner>();
     m_ownedRemover = std::make_unique<LeftoverRemover>(std::make_unique<WindowsDeferredDeleter>(),
@@ -110,6 +117,8 @@ RemovalWizardDialog::RemovalWizardDialog(const InstalledProgram &program, ILefto
 RemovalWizardDialog::~RemovalWizardDialog()
 {
     m_cancelled = true;
+    if (m_packageWatcher && m_packageWatcher->isRunning())
+        m_packageWatcher->waitForFinished();
     if (m_scanActive && m_scanWatcher != nullptr) {
         m_scanWatcher->cancel();
         m_scanWatcher->waitForFinished();
@@ -165,7 +174,8 @@ QWidget *RemovalWizardDialog::createOptionsPage()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(10);
 
-    layout->addWidget(createTitle(tr("Удаление программы «%1»").arg(m_program.name)));
+    layout->addWidget(
+        createTitle(m_batch ? m_program.name : tr("Удаление программы «%1»").arg(m_program.name)));
 
     QStringList details;
     if (!m_program.publisher.isEmpty())
@@ -177,7 +187,22 @@ QWidget *RemovalWizardDialog::createOptionsPage()
     if (!details.isEmpty())
         layout->addWidget(createHint(details.join(QLatin1Char('\n'))));
 
-    if (m_force) {
+    if (m_batch) {
+        auto *list = new QListWidget(page);
+        list->setObjectName(QStringLiteral("batchPrograms"));
+        list->addItems(batchSummary(false));
+        list->setSelectionMode(QAbstractItemView::NoSelection);
+        layout->addWidget(list, 1);
+        if (recordsOnly())
+            layout->addWidget(
+                createHint(tr("Программы останутся на диске. После удаления записей штатное "
+                              "удаление через список может стать недоступным.")));
+        else if (!m_force)
+            layout->addWidget(
+                createHint(tr("Карантин относится только к остаткам. Действия деинсталляторов и "
+                              "удаление пакетов Store он не отменяет. В тестовом прогоне показано "
+                              "текущее состояние до удаления.")));
+    } else if (m_force) {
         layout->addWidget(createHint(
             tr("Принудительное удаление: штатный деинсталлятор не запускается, выполняется "
                "только поиск и удаление остатков.")));
@@ -215,6 +240,7 @@ QWidget *RemovalWizardDialog::createOptionsPage()
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     m_startButton = new QPushButton(tr("Продолжить"), page);
     m_startButton->setObjectName(QStringLiteral("startRemoval"));
+    m_startButton->setEnabled(!m_batch || m_batch->hasWork());
     m_startButton->setDefault(true);
     connect(m_startButton, &QPushButton::clicked, this, &RemovalWizardDialog::startOperation);
     buttons->addWidget(cancel);
@@ -330,6 +356,7 @@ QWidget *RemovalWizardDialog::createLeftoverPage()
     processLayout->addWidget(m_processHint);
     processLayout->addWidget(m_processList);
     processLayout->addLayout(processRow);
+    processBox->setVisible(!recordsOnly());
     layout->addWidget(processBox);
 
     auto *buttons = new QHBoxLayout;
@@ -390,11 +417,25 @@ QWidget *RemovalWizardDialog::createResultPage()
 
 void RemovalWizardDialog::startOperation()
 {
-    if (m_startButton != nullptr)
-        m_startButton->setEnabled(false);
+    if (!m_startButton->isEnabled() || m_pages->currentIndex() != OptionsPage)
+        return;
+    if (m_batch && m_batch->operation == BatchMode::Uninstall && m_confirmRemoval &&
+        removalOptions().mode != RemovalMode::DryRun &&
+        QMessageBox::question(this, tr("Пакетное удаление"),
+                              tr("Начать последовательное удаление? Карантин не восстановит "
+                                 "удалённые программы и пакеты Store."),
+                              QMessageBox::Yes | QMessageBox::No,
+                              QMessageBox::No) != QMessageBox::Yes)
+        return;
+    m_startButton->setEnabled(false);
     m_cancelled = false;
+    if (m_batch) {
+        advanceBatch();
+        return;
+    }
 
-    if (m_runUninstaller != nullptr && m_runUninstaller->isChecked()) {
+    if (removalOptions().mode != RemovalMode::DryRun && m_runUninstaller != nullptr &&
+        m_runUninstaller->isChecked()) {
         showPage(ProgressPage);
         m_progressTitle->setText(tr("Запуск штатного деинсталлятора…"));
         m_progressBar->setRange(0, 0);
@@ -416,7 +457,15 @@ void RemovalWizardDialog::cancelOperation()
 {
     if (m_removalRunning)
         return;
+    if (m_batch && !m_scanActive) {
+        m_cancelled = true;
+        m_batch->cancel();
+        m_cancelButton->setEnabled(false);
+        m_progressDetail->setText(tr("Ожидание завершения текущей программы…"));
+        return;
+    }
     if (m_uninstaller != nullptr && m_uninstaller->isRunning()) {
+        m_cancelled = true;
         m_uninstallerMessage = tr("Запуск деинсталлятора отменён пользователем.");
         m_uninstaller->cancel();
         m_cancelButton->setEnabled(false);
@@ -434,6 +483,10 @@ void RemovalWizardDialog::cancelOperation()
 
 void RemovalWizardDialog::onUninstallerFinished(bool success, int, const QString &message)
 {
+    if (m_batch) {
+        finishBatchRow(m_activeRow, success, message);
+        return;
+    }
     m_programListChanged = true;
     if (m_cancelled) {
         showResult(tr("Операция отменена"), m_uninstallerMessage);
@@ -454,7 +507,7 @@ void RemovalWizardDialog::onUninstallerFinished(bool success, int, const QString
 
 void RemovalWizardDialog::beginScan()
 {
-    if (m_scanner == nullptr) {
+    if (m_scanner == nullptr && !recordsOnly()) {
         showResult(tr("Поиск остатков недоступен"),
                    tr("Для этой платформы поиск остатков ещё не реализован. Штатный "
                       "деинсталлятор можно запустить, но глубокую очистку выполнить нельзя."));
@@ -473,6 +526,15 @@ void RemovalWizardDialog::beginScan()
     ILeftoverScanner *scanner = m_scanner;
     const InstalledProgram program = m_program;
     m_scanActive = true;
+    if (m_batch) {
+        if (recordsOnly()) {
+            m_progressTitle->setText(tr("Проверка записей списка…"));
+            m_progressDetail->clear();
+        }
+        const auto indices = m_batch->scanRows(removalOptions().mode == RemovalMode::DryRun);
+        m_scanWatcher->setFuture(QtConcurrent::run([this, indices] { return scanBatch(indices); }));
+        return;
+    }
     m_scanWatcher->setFuture(QtConcurrent::run([this, scanner, program] {
         return scanner->scan(
             program, m_cancelled, [this](const QString &source, int completed, int total) {
@@ -537,8 +599,33 @@ void RemovalWizardDialog::refreshProcesses()
         return;
     }
 
-    const QList<ProgramProcess> processes = programProcesses(m_processes->processes(), m_program);
-    for (const ProgramProcess &process : processes) {
+    if (recordsOnly())
+        return;
+    const auto running = m_processes->processes();
+    QList<ProgramProcess> processes;
+    if (!m_batch) {
+        processes = programProcesses(running, m_program);
+    } else {
+        QSet<qint64> seen;
+        const auto eligible = m_batch->scanRows(removalOptions().mode == RemovalMode::DryRun);
+        for (qsizetype i = 0; i < m_batch->rows.size(); ++i) {
+            if (!eligible.contains(i)) {
+                const auto excluded = programProcesses(running, m_batch->rows.at(i).program);
+                for (const auto &process : excluded)
+                    seen.insert(process.processId);
+            }
+        }
+        for (const auto index : eligible) {
+            const auto matches = programProcesses(running, m_batch->rows.at(index).program);
+            for (const auto &process : matches) {
+                if (!seen.contains(process.processId)) {
+                    seen.insert(process.processId);
+                    processes.append(process);
+                }
+            }
+        }
+    }
+    for (const ProgramProcess &process : std::as_const(processes)) {
         const QString label = process.name.isEmpty()
                                   ? tr("PID %1").arg(process.processId)
                                   : tr("%1 (PID %2)").arg(process.name).arg(process.processId);
@@ -552,7 +639,7 @@ void RemovalWizardDialog::refreshProcesses()
 void RemovalWizardDialog::updateProcessHint()
 {
     const int count = m_processList->count();
-    m_terminateButton->setEnabled(count > 0);
+    m_terminateButton->setEnabled(count > 0 && removalOptions().mode != RemovalMode::DryRun);
     m_processHint->setText(
         count > 0
             ? tr("Запущены процессы программы: %1. Их можно завершить перед удалением.").arg(count)
@@ -601,6 +688,8 @@ void RemovalWizardDialog::terminateSelectedProcesses()
 
 void RemovalWizardDialog::terminateProcesses(const QList<qint64> &processIds)
 {
+    if (removalOptions().mode == RemovalMode::DryRun)
+        return;
     QStringList failures;
     for (qint64 processId : processIds) {
         QString error;
@@ -619,10 +708,20 @@ void RemovalWizardDialog::terminateProcesses(const QList<qint64> &processIds)
 
 void RemovalWizardDialog::beginRemoval()
 {
-    if (m_removalRunning || m_remover == nullptr)
+    if (m_removalRunning || m_remover == nullptr || m_pages->currentIndex() != LeftoverPage)
         return;
 
-    const QList<Leftover> selected = m_leftoverModel->checkedLeftovers();
+    QList<Leftover> selected = m_leftoverModel->checkedLeftovers();
+    if (m_batch && !selected.isEmpty()) {
+        selected = BatchCandidates::selection(m_leftovers, selected);
+        if (selected.isEmpty()) {
+            QMessageBox::warning(
+                this, tr("Конфликт выбора"),
+                tr("В отмеченном каталоге или ключе есть неотмеченный объект. Снимите отметку с "
+                   "родителя или отметьте все вложенные объекты."));
+            return;
+        }
+    }
     if (selected.isEmpty()) {
         QMessageBox::information(this, tr("Удаление остатков"),
                                  tr("Не выбрано ни одного остатка."));
@@ -639,6 +738,9 @@ void RemovalWizardDialog::beginRemoval()
                        "файлов может быть отложено до перезагрузки.")
                         .arg(m_processList->count());
         }
+        if (recordsOnly() && options.mode != RemovalMode::DryRun)
+            text += tr("\n\nУдалить только записи из списка? Программы останутся на диске, но их "
+                       "штатное удаление через список может стать недоступным.");
         if (options.mode == RemovalMode::Delete)
             text += tr("\n\nНемедленное удаление нельзя отменить.");
         else if (options.mode == RemovalMode::DryRun)
@@ -658,9 +760,8 @@ void RemovalWizardDialog::beginRemoval()
         tr("Обрабатывается записей: %1. Не закрывайте мастер.").arg(selected.size()));
     m_cancelButton->setEnabled(false);
 
-    LeftoverRemover *remover = m_remover;
-    m_removalWatcher->setFuture(QtConcurrent::run(
-        [remover, selected, options] { return remover->remove(selected, options); }));
+    m_removalWatcher->setFuture(
+        QtConcurrent::run([this, selected, options] { return applySelection(selected, options); }));
 }
 
 void RemovalWizardDialog::onRemovalFinished()
@@ -668,7 +769,7 @@ void RemovalWizardDialog::onRemovalFinished()
     m_removalRunning = false;
     m_report = m_removalWatcher->result();
     m_reportAvailable = true;
-    if (m_report.mode != RemovalMode::DryRun)
+    if (m_report.deletedCount || m_report.quarantinedCount || m_report.deferredCount)
         m_programListChanged = true;
 
     QString title;
@@ -688,9 +789,16 @@ void RemovalWizardDialog::onRemovalFinished()
 
 void RemovalWizardDialog::showResult(const QString &title, const QString &text)
 {
-    m_resultTitle->setText(title);
-    m_reportView->setPlainText(text);
-    m_saveReportButton->setEnabled(!text.isEmpty());
+    m_resultTitle->setText(m_batch && !m_cancelled && removalOptions().mode != RemovalMode::DryRun
+                               ? tr("Итоги очереди")
+                               : title);
+    QStringList lines;
+    if (m_batch)
+        lines = batchSummary(true);
+    if (!text.isEmpty())
+        lines.append(text);
+    m_reportView->setPlainText(lines.join(QLatin1Char('\n')));
+    m_saveReportButton->setEnabled(!lines.isEmpty());
     m_openQuarantine->setVisible(m_reportAvailable && !m_report.quarantineDirectory.isEmpty());
     showPage(ResultPage);
 }
@@ -710,9 +818,12 @@ void RemovalWizardDialog::updateRemovalButton()
 {
     if (m_removeButton == nullptr)
         return;
-    m_removeButton->setText(removalOptions().mode == RemovalMode::DryRun
-                                ? tr("Показать план…")
-                                : tr("Удалить отмеченные…"));
+    const bool preview = removalOptions().mode == RemovalMode::DryRun;
+    if (m_runUninstaller)
+        m_runUninstaller->setEnabled(!preview);
+    if (m_terminateButton)
+        m_terminateButton->setEnabled(!preview && !recordsOnly() && m_processList->count() > 0);
+    m_removeButton->setText(preview ? tr("Показать план…") : tr("Удалить отмеченные…"));
 }
 
 RemovalOptions RemovalWizardDialog::removalOptions() const
