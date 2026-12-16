@@ -218,9 +218,9 @@ bool hasNamedRevision(const StartupEntry &entry)
     return !entry.name.isEmpty() && !entry.name.contains(QChar::Null) && !entry.revision.isEmpty();
 }
 
-using CommandBuffer = std::array<wchar_t, 32768>;
+constexpr std::wstring::size_type registryCommandCapacity = 32768;
 
-QString commandText(const CommandBuffer &value, DWORD dataSize)
+QString commandText(const std::wstring &value, DWORD dataSize)
 {
     auto length = dataSize / sizeof(wchar_t);
     while (length > 0 && value[length - 1] == L'\0')
@@ -246,11 +246,11 @@ void readRegistry(const WindowsStartupManager::RegistryLocation &location,
     }
     const ApprovalReader approval(location.scope, location.approval);
     std::wstring name(16384, L'\0');
-    CommandBuffer value{};
+    std::wstring value(registryCommandCapacity, L'\0');
     bool incomplete = false;
     for (DWORD index = 0; !cancelled(); ++index) {
         DWORD nameSize = static_cast<DWORD>(name.size());
-        DWORD dataSize = static_cast<DWORD>(sizeof(value));
+        DWORD dataSize = static_cast<DWORD>(value.size() * sizeof(wchar_t));
         DWORD type = 0;
         const auto result = RegEnumValueW(key.get(), index, name.data(), &nameSize, nullptr, &type,
                                           reinterpret_cast<BYTE *>(value.data()), &dataSize);
@@ -473,9 +473,9 @@ StartupChangeResult writeApproval(const ApprovalLocation &location, const Startu
 
 StartupChangeResult verifyRegistryValue(HKEY key, const StartupEntry &entry)
 {
-    CommandBuffer value{};
+    std::wstring value(registryCommandCapacity, L'\0');
     DWORD type = 0;
-    DWORD size = static_cast<DWORD>(sizeof(value));
+    DWORD size = static_cast<DWORD>(value.size() * sizeof(wchar_t));
     const auto result = RegQueryValueExW(key, entry.name.toStdWString().c_str(), nullptr, &type,
                                          reinterpret_cast<BYTE *>(value.data()), &size);
     if (result != ERROR_SUCCESS)

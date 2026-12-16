@@ -337,7 +337,7 @@ void StartupDialog::showAddForm()
     };
     connect(name, &QLineEdit::textChanged, &form, updateButton);
     connect(path, &QLineEdit::textChanged, &form, updateButton);
-    connect(browse, &QPushButton::clicked, &form, [this, &form, path, name] {
+    connect(browse, &QPushButton::clicked, &form, [&form, path, name] {
         const QString file = QFileDialog::getOpenFileName(&form, tr("Выберите программу"), {},
                                                           tr("Программы Windows (*.exe)"));
         if (file.isEmpty())
