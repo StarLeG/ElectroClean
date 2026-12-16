@@ -144,6 +144,19 @@ private slots:
         QVERIFY(text.contains(QStringLiteral("Успешно: 1, ошибок: 1, пропущено: 1, отменено: 0")));
     }
 
+    /** @brief Без созданных страниц отмена закрывает диалог, не запуская очередь. */
+    void reject_withoutPages_closesDialog()
+    {
+        RemovalWizardDialog dialog(BatchRemoval({m_first, m_second}, BatchMode::Uninstall));
+        QSignalSpy rejected(&dialog, &QDialog::rejected);
+        QSignalSpy started(dialog.m_uninstaller, &UninstallRunner::started);
+        dialog.m_pages = nullptr;
+        dialog.reject();
+        QCOMPARE(rejected.count(), 1);
+        QCOMPARE(started.count(), 0);
+        QVERIFY(!dialog.programListChanged());
+    }
+
     void cancel_waitsForPackageAndSkipsNext()
     {
         const auto mode = BatchMode::Uninstall;

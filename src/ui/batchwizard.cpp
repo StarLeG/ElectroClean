@@ -49,7 +49,7 @@ void RemovalWizardDialog::reject()
             cancelOperation();
         return;
     }
-    if (m_batch && m_pages->currentIndex() == LeftoverPage) {
+    if (m_batch && m_pages && m_pages->currentIndex() == LeftoverPage) {
         showResult(tr("Очистка отменена"), tr("Найденные остатки не удалялись."));
         return;
     }
