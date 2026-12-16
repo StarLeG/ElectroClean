@@ -44,7 +44,7 @@ public:
     };
 
     WindowsStartupManager();
-    /** @brief Позволяет направить операции в тестовую ветку и временный каталог. */
+    /** @brief Использует только переданные источники, без обращения к планировщику. */
     WindowsStartupManager(QList<RegistryLocation> registry, QList<FolderLocation> folders);
 
     StartupSnapshot load(const Cancelled &cancelled, const Progress &progress) const override;
@@ -55,6 +55,7 @@ public:
 private:
     QList<RegistryLocation> m_registry;
     QList<FolderLocation> m_folders;
+    bool m_includeScheduler = false;
 };
 
 } // namespace electroclean

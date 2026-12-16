@@ -2,6 +2,8 @@
 
 #include "windowsstartupmanager.h"
 
+#include "windowsscheduledstartup.h"
+
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -11,6 +13,7 @@
 #include <type_traits>
 #include <utility>
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QTemporaryDir>
 #include <qt_windows.h>
@@ -643,7 +646,7 @@ StartupChangeResult removeShortcut(const QString &folder, const StartupEntry &en
 
 } // namespace
 
-WindowsStartupManager::WindowsStartupManager()
+WindowsStartupManager::WindowsStartupManager() : m_includeScheduler(true)
 {
     const QString currentVersion = QStringLiteral("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\");
     const QString run = currentVersion + QLatin1String("Run");
@@ -679,7 +682,8 @@ StartupSnapshot WindowsStartupManager::load(const Cancelled &cancelled,
                                             const Progress &progress) const
 {
     StartupSnapshot result;
-    const auto total = static_cast<int>(m_registry.size() + m_folders.size());
+    const auto total =
+        static_cast<int>(m_registry.size() + m_folders.size()) + (m_includeScheduler ? 1 : 0);
     int completed = 0;
     progress(completed, total);
     for (const auto &location : m_registry) {
@@ -693,6 +697,22 @@ StartupSnapshot WindowsStartupManager::load(const Cancelled &cancelled,
         if (cancelled())
             break;
         readFolder(location, com.available(), cancelled, result);
+        progress(++completed, total);
+    }
+    if (m_includeScheduler && !cancelled()) {
+        auto tasks = com.available() ? readScheduledStartupTasks(cancelled)
+                                     : ScheduledStartupSnapshot{{}, true};
+        if (tasks.incomplete)
+            result.incompleteSources.append(
+                QCoreApplication::translate("WindowsStartupManager", "Планировщик заданий"));
+        for (auto &task : tasks.entries) {
+            if (cancelled())
+                return result;
+            // У задачи может быть другое окружение, поэтому переменные не подставляем.
+            if (!task.executablePath.contains(u'%'))
+                task.entry.target = probeTarget(task.executablePath);
+            result.entries.append(std::move(task.entry));
+        }
         progress(++completed, total);
     }
     return result;

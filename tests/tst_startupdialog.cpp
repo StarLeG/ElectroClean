@@ -63,6 +63,16 @@ public:
                                      true,
                                      {},
                                      true});
+        if (includeTask) {
+            StartupEntry task;
+            task.name = QStringLiteral("Desk logon");
+            task.command = QStringLiteral("first.exe <label>\nsecond.exe");
+            task.location = QStringLiteral("\\Example\\Desk logon");
+            task.source = StartupSource::ScheduledTask;
+            task.status = StartupStatus::Enabled;
+            task.account = QStringLiteral("EXAMPLE\\operator");
+            snapshot.entries.append(task);
+        }
         return snapshot;
     }
 
@@ -99,6 +109,7 @@ public:
         return StartupChangeResult::Applied;
     }
 
+    bool includeTask = false;
     mutable std::atomic_int previews = 0;
     mutable std::atomic_bool removed = false;
     mutable std::atomic_bool added = false;
@@ -220,6 +231,7 @@ class StartupDialogTest : public QObject
 
 private slots:
     void displaysAndFiltersEntries();
+    void displaysScheduledTasksAsReadOnly();
     void cancelsRefreshWithoutClearingList();
     void togglesOnlyTheSelectedEditableEntry();
     void reportsStaleEntriesWithoutChangingTheirDisplayedStatus();
@@ -255,6 +267,36 @@ void StartupDialogTest::displaysAndFiltersEntries()
     QCOMPARE(model->index(0, 0).data().toString(), QStringLiteral("Beta"));
     search->setText(QStringLiteral("nothing"));
     QCOMPARE(model->rowCount(), 0);
+}
+
+void StartupDialogTest::displaysScheduledTasksAsReadOnly()
+{
+    auto manager = std::make_shared<FakeStartupManager>();
+    manager->includeTask = true;
+    StartupDialog dialog(manager);
+    auto *table = dialog.findChild<QTableView *>(QStringLiteral("startupTable"));
+    auto *search = dialog.findChild<QLineEdit *>(QStringLiteral("startupSearch"));
+    const auto *enable = dialog.findChild<QPushButton *>(QStringLiteral("startupEnable"));
+    const auto *disable = dialog.findChild<QPushButton *>(QStringLiteral("startupDisable"));
+    const auto *remove = dialog.findChild<QPushButton *>(QStringLiteral("startupRemove"));
+    QVERIFY(table && search && enable && disable && remove);
+    const auto *model = table->model();
+    QTRY_COMPARE(model->rowCount(), 3);
+    search->setText(QStringLiteral("EXAMPLE\\operator"));
+    QCOMPARE(model->rowCount(), 1);
+    QCOMPARE(model->index(0, 0).data().toString(), QStringLiteral("Desk logon"));
+    QCOMPARE(model->index(0, 1).data().toString(), QStringLiteral("Планировщик заданий"));
+    QCOMPARE(model->index(0, 2).data().toString(), QStringLiteral("Включено"));
+    QVERIFY(model->index(0, 4)
+                .data(Qt::ToolTipRole)
+                .toString()
+                .contains(QStringLiteral("&lt;label&gt;<br>")));
+    QCOMPARE(model->index(0, 5).data().toString(), QStringLiteral("EXAMPLE\\operator"));
+    QCOMPARE(model->index(0, 6).data().toString(), QStringLiteral("\\Example\\Desk logon"));
+    table->selectRow(0);
+    QVERIFY(!enable->isEnabled());
+    QVERIFY(!disable->isEnabled());
+    QVERIFY(!remove->isEnabled());
 }
 
 void StartupDialogTest::cancelsRefreshWithoutClearingList()

@@ -23,7 +23,9 @@ if(WIN32)
         windows/registrysoftwarecatalog.h
         windows/registrysoftwarecatalog.cpp
         windows/windowsstartupmanager.h
-        windows/windowsstartupmanager.cpp)
+        windows/windowsstartupmanager.cpp
+        windows/windowsscheduledstartup.h
+        windows/windowsscheduledstartup.cpp)
 elseif(UNIX)
     list(APPEND ELECTROCLEAN_PLATFORM_SOURCES linux/linuxbackend.h linux/linuxbackend.cpp
          linux/processmanager.h linux/processmanager.cpp)
@@ -44,7 +46,7 @@ target_link_libraries(electroclean_platform PUBLIC ElectroClean::core Qt6::Core)
 
 if(WIN32)
     target_link_libraries(electroclean_platform PRIVATE Qt6::Gui windowsapp shell32 user32)
-    target_link_libraries(electroclean_platform PRIVATE ole32 advapi32)
+    target_link_libraries(electroclean_platform PRIVATE ole32 oleaut32 advapi32 taskschd)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         # В режиме C++17 заголовкам C++/WinRT нужен стандартный <coroutine>
         # вместо устаревшего <experimental/coroutine> (MSVC STL1011).

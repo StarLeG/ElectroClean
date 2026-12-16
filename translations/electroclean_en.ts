@@ -1413,6 +1413,14 @@ A dry run changes nothing.</translation>
 <context>
     <name>electroclean::StartupDialog</name>
     <message>
+        <source>Планировщик заданий</source>
+        <translation>Task Scheduler</translation>
+    </message>
+    <message>
+        <source>Учётная запись</source>
+        <translation>Account</translation>
+    </message>
+    <message>
         <source>Подробности…</source>
         <translation>Details…</translation>
     </message>
@@ -1499,8 +1507,8 @@ Location: %3</translation>
         <translation>Disable</translation>
     </message>
     <message>
-        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</source>
-        <translation>Use Ctrl or Shift to select multiple entries. System-wide and RunOnce entries are read-only.</translation>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи, RunOnce и задания планировщика доступны только для просмотра.</source>
+        <translation>Use Ctrl or Shift to select multiple entries. System-wide entries, RunOnce, and scheduled tasks are read-only.</translation>
     </message>
     <message>
         <source>Изменение состояния автозагрузки…</source>
@@ -1639,8 +1647,8 @@ The program itself will not be removed.</translation>
         <translation>Startup</translation>
     </message>
     <message>
-        <source>Поиск по имени, команде или расположению</source>
-        <translation>Search by name, command, or location</translation>
+        <source>Поиск по имени, команде, расположению или учётной записи</source>
+        <translation>Search by name, command, location, or account</translation>
     </message>
     <message>
         <source>Имя</source>
@@ -1729,6 +1737,13 @@ The program itself will not be removed.</translation>
     <message>
         <source>Не проверена</source>
         <translation>Not checked</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsStartupManager</name>
+    <message>
+        <source>Планировщик заданий</source>
+        <translation>Task Scheduler</translation>
     </message>
 </context>
 </TS>

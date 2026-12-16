@@ -1413,6 +1413,14 @@
 <context>
     <name>electroclean::StartupDialog</name>
     <message>
+        <source>Планировщик заданий</source>
+        <translation>Планировщик заданий</translation>
+    </message>
+    <message>
+        <source>Учётная запись</source>
+        <translation>Учётная запись</translation>
+    </message>
+    <message>
         <source>Подробности…</source>
         <translation>Подробности…</translation>
     </message>
@@ -1499,8 +1507,8 @@
         <translation>Отключить</translation>
     </message>
     <message>
-        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</source>
-        <translation>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</translation>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи, RunOnce и задания планировщика доступны только для просмотра.</source>
+        <translation>Выделяйте несколько записей с Ctrl или Shift. Системные записи, RunOnce и задания планировщика доступны только для просмотра.</translation>
     </message>
     <message>
         <source>Изменение состояния автозагрузки…</source>
@@ -1639,8 +1647,8 @@
         <translation>Автозагрузка</translation>
     </message>
     <message>
-        <source>Поиск по имени, команде или расположению</source>
-        <translation>Поиск по имени, команде или расположению</translation>
+        <source>Поиск по имени, команде, расположению или учётной записи</source>
+        <translation>Поиск по имени, команде, расположению или учётной записи</translation>
     </message>
     <message>
         <source>Имя</source>
@@ -1729,6 +1737,13 @@
     <message>
         <source>Не проверена</source>
         <translation>Не проверена</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsStartupManager</name>
+    <message>
+        <source>Планировщик заданий</source>
+        <translation>Планировщик заданий</translation>
     </message>
 </context>
 </TS>

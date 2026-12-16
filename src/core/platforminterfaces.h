@@ -112,7 +112,8 @@ enum class StartupSource
 {
     Run,
     RunOnce,
-    Folder
+    Folder,
+    ScheduledTask
 };
 enum class StartupStatus
 {
@@ -132,13 +133,14 @@ struct StartupEntry
 {
     QString name;
     QString command;
-    QString location; /**< Ключ реестра или полный путь к файлу автозагрузки. */
+    QString location; /**< Ключ реестра, путь к файлу автозагрузки или путь задачи. */
     StartupSource source = StartupSource::Run;
     StartupStatus status = StartupStatus::Unknown;
     StartupTarget target = StartupTarget::Unchecked;
     bool canToggle = false;
     QByteArray revision; /**< Метка для проверки, что запись не заменили после чтения. */
     bool canRemove = false;
+    QString account{}; /**< Учётная запись или группа запуска, если указана источником. */
 };
 
 struct NewStartupEntry

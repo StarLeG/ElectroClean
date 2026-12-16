@@ -33,17 +33,17 @@ StartupDialog::StartupDialog(std::shared_ptr<const IStartupManager> manager, QWi
     : QDialog(parent), m_manager(std::move(manager))
 {
     setWindowTitle(tr("Автозагрузка"));
-    resize(980, 520);
+    resize(1080, 520);
 
     auto *search = new QLineEdit(this);
     search->setObjectName(QStringLiteral("startupSearch"));
-    search->setPlaceholderText(tr("Поиск по имени, команде или расположению"));
+    search->setPlaceholderText(tr("Поиск по имени, команде, расположению или учётной записи"));
     search->setAccessibleName(search->placeholderText());
     search->setClearButtonEnabled(true);
 
     m_model = new QStandardItemModel(this);
     m_model->setHorizontalHeaderLabels({tr("Имя"), tr("Источник"), tr("Состояние"), tr("Цель"),
-                                        tr("Команда"), tr("Расположение")});
+                                        tr("Команда"), tr("Учётная запись"), tr("Расположение")});
     m_filter = new QSortFilterProxyModel(this);
     m_filter->setSourceModel(m_model);
     m_filter->setFilterKeyColumn(-1);
@@ -61,10 +61,11 @@ StartupDialog::StartupDialog(std::shared_ptr<const IStartupManager> manager, QWi
     m_table->sortByColumn(0, Qt::AscendingOrder);
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->setColumnWidth(0, 170);
-    m_table->setColumnWidth(1, 145);
+    m_table->setColumnWidth(1, 150);
     m_table->setColumnWidth(2, 114);
     m_table->setColumnWidth(3, 114);
     m_table->setColumnWidth(4, 225);
+    m_table->setColumnWidth(5, 135);
     m_table->verticalHeader()->hide();
 
     m_status = new QLabel(this);
@@ -117,8 +118,8 @@ StartupDialog::StartupDialog(std::shared_ptr<const IStartupManager> manager, QWi
     feedbackRow->addWidget(m_details);
     layout->addLayout(feedbackRow);
     layout->addWidget(m_progress);
-    auto *scope = new QLabel(tr("Выделяйте несколько записей с Ctrl или Shift. Системные записи "
-                                "и RunOnce доступны только для просмотра."),
+    auto *scope = new QLabel(tr("Выделяйте несколько записей с Ctrl или Shift. Системные записи, "
+                                "RunOnce и задания планировщика доступны только для просмотра."),
                              this);
     scope->setWordWrap(true);
     layout->addWidget(scope);
@@ -217,12 +218,15 @@ void StartupDialog::finishLoading()
                                        statusText(entry.status),
                                        targetText(entry.target),
                                        entry.command,
+                                       entry.account,
                                        entry.location};
             QList<QStandardItem *> row;
             for (const auto &cell : cells) {
                 auto *item = new QStandardItem(cell);
                 // Qt воспринимает HTML в подсказках; строки из системы показываем как текст.
-                item->setToolTip(QStringLiteral("<qt>%1</qt>").arg(cell.toHtmlEscaped()));
+                auto escaped = cell.toHtmlEscaped();
+                escaped.replace(u'\n', QStringLiteral("<br>"));
+                item->setToolTip(QStringLiteral("<qt>%1</qt>").arg(escaped));
                 row.append(item);
             }
             m_model->appendRow(row);
@@ -682,6 +686,8 @@ QString StartupDialog::sourceText(StartupSource source) const
         return QStringLiteral("RunOnce");
     case StartupSource::Folder:
         return tr("Папка автозагрузки");
+    case StartupSource::ScheduledTask:
+        return tr("Планировщик заданий");
     }
     return {};
 }
