@@ -17,7 +17,9 @@ qt_add_library(
     removalwizarddialog.cpp
     batchwizard.cpp
     quarantinedialog.h
-    quarantinedialog.cpp)
+    quarantinedialog.cpp
+    startupdialog.h
+    startupdialog.cpp)
 
 add_library(ElectroClean::ui ALIAS electroclean_ui)
 

@@ -54,7 +54,7 @@ public:
     /**
      * @brief Проверяет, существует ли ключ.
      * @param[in] keyPath Полный путь ключа.
-     * @return true, если ключ содержит подразделы или значения.
+     * @return true, если ключ доступен для чтения, даже если он пуст.
      */
     virtual bool keyExists(const QString &keyPath) const = 0;
 
@@ -81,8 +81,8 @@ public:
     virtual QString value(const QString &keyPath, const QString &valueName) const = 0;
 };
 
-/** @brief Читает реестр Windows через QSettings в NativeFormat. */
-class QSettingsRegistryReader final : public IRegistryReader
+/** @brief Читает реестр через Windows API без создания отсутствующих ключей. */
+class WindowsRegistryReader final : public IRegistryReader
 {
 public:
     /** @copydoc IRegistryReader::keyExists */
@@ -109,7 +109,7 @@ public:
     /**
      * @brief Создаёт сканер.
      * @param[in] settings Источники обхода.
-     * @param[in] registry Чтение реестра; при nullptr используется QSettings.
+     * @param[in] registry Чтение реестра; при nullptr используется Windows API.
      */
     explicit WindowsLeftoverScanner(LeftoverScanSettings settings = LeftoverScanSettings::current(),
                                     std::unique_ptr<IRegistryReader> registry = {});

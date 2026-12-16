@@ -15,7 +15,9 @@
 #include "quarantinedialog.h"
 
 #ifdef Q_OS_WIN
+#include "startupdialog.h"
 #include "windowsbackend.h"
+#include "windowsstartupmanager.h"
 #else
 #include "linuxbackend.h"
 #endif
@@ -115,6 +117,14 @@ void MainWindow::buildUi()
     m_refresh->setObjectName(QStringLiteral("actionRefresh"));
     m_refresh->setShortcut(QKeySequence(Qt::Key_F5));
     connect(m_refresh, &QAction::triggered, this, &MainWindow::refreshPrograms);
+#ifdef Q_OS_WIN
+    auto *startupAction = programMenu->addAction(tr("Автозагрузка…"));
+    startupAction->setObjectName(QStringLiteral("actionStartup"));
+    connect(startupAction, &QAction::triggered, this, [this] {
+        StartupDialog dialog(std::make_shared<WindowsStartupManager>(), this);
+        dialog.exec();
+    });
+#endif
     programMenu->addAction(quarantineAction);
     programMenu->addSeparator();
     programMenu->addAction(aboutAction);

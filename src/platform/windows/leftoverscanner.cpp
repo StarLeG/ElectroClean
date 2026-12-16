@@ -15,11 +15,13 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QSet>
-#include <QSettings>
 #include <QStandardPaths>
+#include <qt_windows.h>
 
 #include <atomic>
 #include <functional>
+#include <string>
+#include <type_traits>
 #include <utility>
 
 namespace electroclean {
@@ -28,6 +30,83 @@ namespace {
 
 /** @brief Функция, принимающая очередной кандидат в остатки. */
 using ConsiderFunction = std::function<bool(const QString &)>;
+
+struct CloseRegistryKey
+{
+    void operator()(HKEY key) const { RegCloseKey(key); }
+};
+using RegistryKey = std::unique_ptr<std::remove_pointer_t<HKEY>, CloseRegistryKey>;
+
+RegistryKey openReadOnlyKey(const QString &keyPath)
+{
+    QString path = nativeRegistryPath(keyPath);
+    if (path.contains(QChar::Null))
+        return {};
+    if (path.startsWith(u'\\'))
+        path = nativeRegistryPath(path.mid(1));
+    const auto separator = path.indexOf(u'\\');
+    const QString hive = separator < 0 ? path : path.left(separator);
+    const QString subkey = separator < 0 ? QString{} : path.mid(separator + 1);
+    const struct
+    {
+        QLatin1String name;
+        HKEY handle;
+    } roots[] = {{QLatin1String("HKEY_CURRENT_USER"), HKEY_CURRENT_USER},
+                 {QLatin1String("HKEY_LOCAL_MACHINE"), HKEY_LOCAL_MACHINE},
+                 {QLatin1String("HKEY_CLASSES_ROOT"), HKEY_CLASSES_ROOT},
+                 {QLatin1String("HKEY_USERS"), HKEY_USERS},
+                 {QLatin1String("HKEY_CURRENT_CONFIG"), HKEY_CURRENT_CONFIG}};
+    for (const auto &root : roots) {
+        if (hive.compare(root.name, Qt::CaseInsensitive) != 0)
+            continue;
+        HKEY key = nullptr;
+        // В отличие от QSettings::NativeFormat, RegOpenKeyExW не создаёт ключ при проверке.
+        if (RegOpenKeyExW(root.handle, subkey.toStdWString().c_str(), 0, KEY_READ, &key) ==
+            ERROR_SUCCESS)
+            return RegistryKey(key);
+        break;
+    }
+    return {};
+}
+
+enum class RegistryNameKind
+{
+    Subkey,
+    Value
+};
+
+QStringList registryNames(HKEY key, RegistryNameKind kind)
+{
+    const bool subkeys = kind == RegistryNameKind::Subkey;
+    // Максимальные длины имени подраздела и значения, плюс завершающий ноль.
+    std::wstring name(subkeys ? 256 : 16384, L'\0');
+    QStringList names;
+    for (DWORD index = 0;; ++index) {
+        DWORD length = static_cast<DWORD>(name.size());
+        const auto status = subkeys ? RegEnumKeyExW(key, index, name.data(), &length, nullptr,
+                                                    nullptr, nullptr, nullptr)
+                                    : RegEnumValueW(key, index, name.data(), &length, nullptr,
+                                                    nullptr, nullptr, nullptr);
+        if (status != ERROR_SUCCESS)
+            break;
+        names.append(QString::fromWCharArray(name.data(), length));
+    }
+    return names;
+}
+
+bool isUnambiguousRegistryName(const QString &name)
+{
+    // Пути остатков состоят из компонентов, разделённых '\\', и нормализуются перед очисткой.
+    return !name.isEmpty() && name == name.trimmed() && name != QLatin1String(".") &&
+           name != QLatin1String("..") && !name.contains(u'\\') && !name.contains(u'/');
+}
+
+bool isRemovableRegistryValueName(const QString &name)
+{
+    // QSettings в слое карантина воспринимает имя Default как значение без имени.
+    return isUnambiguousRegistryName(name) &&
+           name.compare(QLatin1String("Default"), Qt::CaseInsensitive) != 0;
+}
 
 /**
  * @brief Добавляет путь в список, если он не пуст и ещё не встречался.
@@ -290,40 +369,59 @@ LeftoverScanSettings LeftoverScanSettings::current()
     return settings;
 }
 
-bool QSettingsRegistryReader::keyExists(const QString &keyPath) const
+bool WindowsRegistryReader::keyExists(const QString &keyPath) const
 {
-    const QSettings settings(nativeRegistryPath(keyPath), QSettings::NativeFormat);
-    return settings.status() == QSettings::NoError &&
-           (!settings.childGroups().isEmpty() || !settings.childKeys().isEmpty());
+    return static_cast<bool>(openReadOnlyKey(keyPath));
 }
 
-QStringList QSettingsRegistryReader::childKeys(const QString &keyPath) const
+QStringList WindowsRegistryReader::childKeys(const QString &keyPath) const
 {
-    const QSettings settings(nativeRegistryPath(keyPath), QSettings::NativeFormat);
+    const auto key = openReadOnlyKey(keyPath);
+    if (!key)
+        return {};
     QStringList result;
-    const QStringList groups = settings.childGroups();
-    result.reserve(groups.size());
-    for (const QString &group : groups)
-        result.append(joinRegistryPath(keyPath, group));
+    const auto names = registryNames(key.get(), RegistryNameKind::Subkey);
+    result.reserve(names.size());
+    for (const QString &name : names) {
+        if (isUnambiguousRegistryName(name))
+            result.append(joinRegistryPath(keyPath, name));
+    }
     return result;
 }
 
-QStringList QSettingsRegistryReader::valueNames(const QString &keyPath) const
+QStringList WindowsRegistryReader::valueNames(const QString &keyPath) const
 {
-    return QSettings(nativeRegistryPath(keyPath), QSettings::NativeFormat).childKeys();
+    const auto key = openReadOnlyKey(keyPath);
+    return key ? registryNames(key.get(), RegistryNameKind::Value) : QStringList{};
 }
 
-QString QSettingsRegistryReader::value(const QString &keyPath, const QString &valueName) const
+QString WindowsRegistryReader::value(const QString &keyPath, const QString &valueName) const
 {
-    return QSettings(nativeRegistryPath(keyPath), QSettings::NativeFormat)
-        .value(valueName)
-        .toString();
+    const auto key = openReadOnlyKey(keyPath);
+    if (!key || valueName.contains(QChar::Null))
+        return {};
+
+    const auto name = valueName.toStdWString();
+    // Сохраняем исходную строку REG_EXPAND_SZ; сканер не подставляет переменные окружения.
+    constexpr DWORD flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND;
+    constexpr DWORD maxBytes = 1024 * 1024;
+    DWORD size = 0;
+    if (RegGetValueW(key.get(), nullptr, name.c_str(), flags, nullptr, nullptr, &size) !=
+            ERROR_SUCCESS ||
+        size > maxBytes || size % sizeof(wchar_t) != 0)
+        return {};
+    std::wstring text(size / sizeof(wchar_t) + 1, L'\0');
+    size = static_cast<DWORD>(text.size() * sizeof(wchar_t));
+    if (RegGetValueW(key.get(), nullptr, name.c_str(), flags, nullptr, text.data(), &size) !=
+        ERROR_SUCCESS)
+        return {};
+    return QString::fromWCharArray(text.c_str());
 }
 
 WindowsLeftoverScanner::WindowsLeftoverScanner(LeftoverScanSettings settings,
                                                std::unique_ptr<IRegistryReader> registry)
     : m_settings(std::move(settings)),
-      m_registry(registry ? std::move(registry) : std::make_unique<QSettingsRegistryReader>())
+      m_registry(registry ? std::move(registry) : std::make_unique<WindowsRegistryReader>())
 {
 }
 
@@ -446,6 +544,8 @@ QList<Leftover> WindowsLeftoverScanner::scan(const InstalledProgram &program,
             for (const QString &valueName : m_registry->valueNames(root)) {
                 if (cancelled.load(std::memory_order_relaxed))
                     return;
+                if (!isRemovableRegistryValueName(valueName))
+                    continue;
 
                 const QString command = m_registry->value(root, valueName);
                 Leftover evidence = LeftoverMatcher::evaluate(program, commandTarget(command));
@@ -485,6 +585,8 @@ QList<Leftover> WindowsLeftoverScanner::scan(const InstalledProgram &program,
             for (const QString &valueName : m_registry->valueNames(m_settings.firewallRulesRoot)) {
                 if (cancelled.load(std::memory_order_relaxed))
                     return;
+                if (!isRemovableRegistryValueName(valueName))
+                    continue;
 
                 const QString rule = m_registry->value(m_settings.firewallRulesRoot, valueName);
                 const QString applicationPath = firewallApplicationPath(rule);

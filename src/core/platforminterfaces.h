@@ -16,9 +16,11 @@
 #include <atomic>
 #include <functional>
 
+#include <QByteArray>
 #include <QDate>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace electroclean {
 
@@ -106,33 +108,92 @@ public:
     }
 };
 
-/**
- * @brief Запись автозапуска.
- */
-struct StartupEntry
+enum class StartupSource
 {
-    QString name;          /**< Имя записи. */
-    QString command;       /**< Запускаемая команда с аргументами. */
-    QString location;      /**< Где хранится: ключ реестра, каталог, юнит systemd. */
-    bool isEnabled = true; /**< Включена ли запись. */
+    Run,
+    RunOnce,
+    Folder
+};
+enum class StartupStatus
+{
+    Enabled,
+    Disabled,
+    Unknown
+};
+enum class StartupTarget
+{
+    Exists,
+    Missing,
+    Unchecked
 };
 
-/**
- * @brief Управление записями автозапуска.
- *
- * Изменяющие методы требуют повышенных прав для системных расположений;
- * запрос повышения — забота вызывающего, а не реализации.
- */
+/** @brief Запись автозапуска; состояние включения не зависит от наличия файла. */
+struct StartupEntry
+{
+    QString name;
+    QString command;
+    QString location; /**< Ключ реестра или полный путь к файлу автозагрузки. */
+    StartupSource source = StartupSource::Run;
+    StartupStatus status = StartupStatus::Unknown;
+    StartupTarget target = StartupTarget::Unchecked;
+    bool canToggle = false;
+    QByteArray revision; /**< Метка для проверки, что запись не заменили после чтения. */
+    bool canRemove = false;
+};
+
+struct NewStartupEntry
+{
+    QString name;
+    QString executable;
+    QString arguments;
+    StartupSource source = StartupSource::Run;
+};
+
+enum class StartupRemovalMode
+{
+    DryRun,
+    Apply
+};
+
+enum class StartupChangeResult
+{
+    Applied,
+    Planned,
+    Changed,
+    ReadOnly,
+    AccessDenied,
+    AlreadyExists,
+    InvalidInput,
+    Failed
+};
+
+struct StartupSnapshot
+{
+    QList<StartupEntry> entries;
+    QStringList incompleteSources; /**< Расположения, прочитанные с ошибками. */
+};
+
+/** @brief Читает и меняет поддерживаемые записи автозапуска. */
 class IStartupManager
 {
 public:
+    using Cancelled = std::function<bool()>;
+    using Progress = std::function<void(int completed, int total)>;
+
     virtual ~IStartupManager() = default;
 
-    /**
-     * @brief Читает записи автозапуска.
-     * @return Найденные записи; пустой список, если их нет.
-     */
-    virtual QList<StartupEntry> entries() const = 0;
+    /** @brief Загружает записи в рабочем потоке. При отмене результат отбрасывается. */
+    virtual StartupSnapshot load(const Cancelled &cancelled, const Progress &progress) const = 0;
+
+    /** @brief Проверяет снимок записи и меняет только её состояние в рабочем потоке. */
+    virtual StartupChangeResult setEnabled(const StartupEntry &entry, bool enabled) const = 0;
+
+    /** @brief Добавляет запись, не заменяя существующее имя, в рабочем потоке. */
+    virtual StartupChangeResult add(const NewStartupEntry &entry) const = 0;
+
+    /** @brief Проверяет снимок записи; DryRun не меняет систему. */
+    virtual StartupChangeResult remove(const StartupEntry &entry,
+                                       StartupRemovalMode mode) const = 0;
 };
 
 /**
