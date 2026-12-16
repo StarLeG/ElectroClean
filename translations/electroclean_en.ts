@@ -268,6 +268,10 @@
         <translation>Quarantine…</translation>
     </message>
     <message>
+        <source>Автозагрузка…</source>
+        <translation>Startup…</translation>
+    </message>
+    <message>
         <location line="+4"/>
         <source>Выход</source>
         <translation>Exit</translation>
@@ -1404,6 +1408,327 @@ A dry run changes nothing.</translation>
         <location line="+1"/>
         <source>Штатный деинсталлятор завершился с кодом %1.</source>
         <translation>The vendor uninstaller exited with code %1.</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::StartupDialog</name>
+    <message>
+        <source>Подробности…</source>
+        <translation>Details…</translation>
+    </message>
+    <message>
+        <source>Ход операции с автозагрузкой</source>
+        <translation>Startup operation progress</translation>
+    </message>
+    <message>
+        <source>Остановить</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Остановка после текущей записи…</source>
+        <translation>Stopping after the current entry…</translation>
+    </message>
+    <message>
+        <source>Удалить проверенные записи из автозагрузки? Сами программы не будут удалены.
+
+%1
+
+Полный список записей можно раскрыть в подробностях.</source>
+        <translation>Remove the checked entries from startup? The programs themselves will not be removed.
+
+%1
+
+Open the details to see the full list of entries.</translation>
+    </message>
+    <message>
+        <source>Проверка остановлена. Ни одна запись не удалена.</source>
+        <translation>Check stopped. No entries were removed.</translation>
+    </message>
+    <message>
+        <source>Операция остановлена. Уже выполненные изменения сохранены. %1</source>
+        <translation>Operation stopped. Changes already made were kept. %1</translation>
+    </message>
+    <message>
+        <source>Готово к удалению: %1. Пропущено: %2. Ошибок: %3.</source>
+        <translation>Ready to remove: %1. Skipped: %2. Failed: %3.</translation>
+    </message>
+    <message>
+        <source>Выполнено: %1. Пропущено: %2. Ошибок: %3.</source>
+        <translation>Completed: %1. Skipped: %2. Failed: %3.</translation>
+    </message>
+    <message>
+        <source>%1 — %2
+Расположение: %3</source>
+        <translation>%1 — %2
+Location: %3</translation>
+    </message>
+    <message>
+        <source>Пропущено: действие недоступно для этой записи.</source>
+        <translation>Skipped: this action is not available for the entry.</translation>
+    </message>
+    <message>
+        <source>Пропущено: нужное состояние уже установлено.</source>
+        <translation>Skipped: already in the requested state.</translation>
+    </message>
+    <message>
+        <source>Пропущено после остановки операции.</source>
+        <translation>Skipped after the operation was stopped.</translation>
+    </message>
+    <message>
+        <source>Выполнено</source>
+        <translation>Completed</translation>
+    </message>
+    <message>
+        <source>Готова к удалению</source>
+        <translation>Ready to remove</translation>
+    </message>
+    <message>
+        <source>Результат операции</source>
+        <translation>Operation result</translation>
+    </message>
+    <message>
+        <source>. Выбрано: %1</source>
+        <translation>. Selected: %1</translation>
+    </message>
+    <message>
+        <source>Включить</source>
+        <translation>Enable</translation>
+    </message>
+    <message>
+        <source>Отключить</source>
+        <translation>Disable</translation>
+    </message>
+    <message>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</source>
+        <translation>Use Ctrl or Shift to select multiple entries. System-wide and RunOnce entries are read-only.</translation>
+    </message>
+    <message>
+        <source>Изменение состояния автозагрузки…</source>
+        <translation>Changing startup status…</translation>
+    </message>
+    <message>
+        <source>Запись включена. Настройка действует при следующем входе.</source>
+        <translation>Entry enabled. The change takes effect at the next sign-in.</translation>
+    </message>
+    <message>
+        <source>Запись отключена. Настройка действует при следующем входе.</source>
+        <translation>Entry disabled. The change takes effect at the next sign-in.</translation>
+    </message>
+    <message>
+        <source>Запись изменилась вне ElectroClean. Обновите список и повторите попытку.</source>
+        <translation>The entry changed outside ElectroClean. Refresh the list and try again.</translation>
+    </message>
+    <message>
+        <source>Эта запись доступна только для просмотра.</source>
+        <translation>This entry is read-only.</translation>
+    </message>
+    <message>
+        <source>Недостаточно прав для изменения автозагрузки.</source>
+        <translation>Insufficient permissions to change startup entries.</translation>
+    </message>
+    <message>
+        <source>Не удалось выполнить операцию с записью автозагрузки.</source>
+        <translation>Could not complete the startup operation.</translation>
+    </message>
+    <message>
+        <source>Добавить…</source>
+        <translation>Add…</translation>
+    </message>
+    <message>
+        <source>Удалить…</source>
+        <translation>Remove…</translation>
+    </message>
+    <message>
+        <source>Добавление записи автозагрузки</source>
+        <translation>Add startup entry</translation>
+    </message>
+    <message>
+        <source>Обзор…</source>
+        <translation>Browse…</translation>
+    </message>
+    <message>
+        <source>Реестр (Run)</source>
+        <translation>Registry (Run)</translation>
+    </message>
+    <message>
+        <source>Ярлык в папке автозагрузки</source>
+        <translation>Shortcut in the Startup folder</translation>
+    </message>
+    <message>
+        <source>Имя:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <source>Программа (.exe):</source>
+        <translation>Program (.exe):</translation>
+    </message>
+    <message>
+        <source>Аргументы (необязательно):</source>
+        <translation>Arguments (optional):</translation>
+    </message>
+    <message>
+        <source>Источник:</source>
+        <translation>Source:</translation>
+    </message>
+    <message>
+        <source>Запись создаётся для текущего пользователя. Для Run действует ограничение Windows на длину команды.</source>
+        <translation>The entry is created for the current user. Windows limits the length of Run commands.</translation>
+    </message>
+    <message>
+        <source>Добавить</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>Выберите программу</source>
+        <translation>Select a program</translation>
+    </message>
+    <message>
+        <source>Программы Windows (*.exe)</source>
+        <translation>Windows programs (*.exe)</translation>
+    </message>
+    <message>
+        <source>Добавление записи…</source>
+        <translation>Adding entry…</translation>
+    </message>
+    <message>
+        <source>Проверка записей перед удалением…</source>
+        <translation>Checking entries before removal…</translation>
+    </message>
+    <message>
+        <source>Удаление записей автозагрузки</source>
+        <translation>Remove startup entries</translation>
+    </message>
+    <message>
+        <source>Удалить запись «%1» из автозагрузки?
+
+Расположение: %2
+
+Сама программа не будет удалена.</source>
+        <translation>Remove “%1” from startup?
+
+Location: %2
+
+The program itself will not be removed.</translation>
+    </message>
+    <message>
+        <source>Удалить</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Удаление записей…</source>
+        <translation>Removing entries…</translation>
+    </message>
+    <message>
+        <source>Запись добавлена в автозагрузку.</source>
+        <translation>Entry added to startup.</translation>
+    </message>
+    <message>
+        <source>Запись удалена из автозагрузки.</source>
+        <translation>Entry removed from startup.</translation>
+    </message>
+    <message>
+        <source>Запись с таким именем уже есть в выбранном источнике. Она не изменена.</source>
+        <translation>An entry with that name already exists in the selected source. It was not changed.</translation>
+    </message>
+    <message>
+        <source>Проверьте имя, путь к локальному файлу .exe и длину команды.</source>
+        <translation>Check the name, local .exe path, and command length.</translation>
+    </message>
+    <message>
+        <source>Автозагрузка</source>
+        <translation>Startup</translation>
+    </message>
+    <message>
+        <source>Поиск по имени, команде или расположению</source>
+        <translation>Search by name, command, or location</translation>
+    </message>
+    <message>
+        <source>Имя</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Источник</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>Состояние</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Цель</source>
+        <translation>Target</translation>
+    </message>
+    <message>
+        <source>Команда</source>
+        <translation>Command</translation>
+    </message>
+    <message>
+        <source>Расположение</source>
+        <translation>Location</translation>
+    </message>
+    <message>
+        <source>Ход чтения автозагрузки</source>
+        <translation>Startup scan progress</translation>
+    </message>
+    <message>
+        <source>Обновить</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <source>Отменить чтение</source>
+        <translation>Cancel scan</translation>
+    </message>
+    <message>
+        <source>Отмена чтения…</source>
+        <translation>Cancelling scan…</translation>
+    </message>
+    <message>
+        <source>Чтение записей автозагрузки…</source>
+        <translation>Reading startup entries…</translation>
+    </message>
+    <message>
+        <source>(По умолчанию)</source>
+        <translation>(Default)</translation>
+    </message>
+    <message>
+        <source>Не удалось полностью прочитать: %1</source>
+        <translation>Could not fully read: %1</translation>
+    </message>
+    <message>
+        <source>Показано: %1 из %2</source>
+        <translation>Showing %1 of %2</translation>
+    </message>
+    <message>
+        <source>Чтение отменено. %1</source>
+        <translation>Scan cancelled. %1</translation>
+    </message>
+    <message>
+        <source>Папка автозагрузки</source>
+        <translation>Startup folder</translation>
+    </message>
+    <message>
+        <source>Включено</source>
+        <translation>Enabled</translation>
+    </message>
+    <message>
+        <source>Отключено</source>
+        <translation>Disabled</translation>
+    </message>
+    <message>
+        <source>Неизвестно</source>
+        <translation>Unknown</translation>
+    </message>
+    <message>
+        <source>Найдена</source>
+        <translation>Found</translation>
+    </message>
+    <message>
+        <source>Не найдена</source>
+        <translation>Missing</translation>
+    </message>
+    <message>
+        <source>Не проверена</source>
+        <translation>Not checked</translation>
     </message>
 </context>
 </TS>

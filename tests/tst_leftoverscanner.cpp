@@ -16,6 +16,7 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <qt_windows.h>
 
 #include <atomic>
 #include <memory>
@@ -38,7 +39,7 @@ public:
 
     bool keyExists(const QString &keyPath) const override
     {
-        return children.value(keyPath).size() > 0 || values.value(keyPath).size() > 0;
+        return children.contains(keyPath) || values.contains(keyPath);
     }
 
     QStringList childKeys(const QString &keyPath) const override { return children.value(keyPath); }
@@ -53,6 +54,16 @@ public:
         return values.value(keyPath).value(valueName);
     }
 };
+
+LSTATUS testRegistryKeyStatus(const QString &relativeToHkcu)
+{
+    HKEY key = nullptr;
+    const auto status =
+        RegOpenKeyExW(HKEY_CURRENT_USER, relativeToHkcu.toStdWString().c_str(), 0, KEY_READ, &key);
+    if (status == ERROR_SUCCESS)
+        RegCloseKey(key);
+    return status;
+}
 
 /** @brief Создаёт каталог внутри песочницы и возвращает его путь. */
 QString makeDirectory(const QString &root, const QString &relativePath)
@@ -92,6 +103,7 @@ private slots:
 
     /** @brief Запись Uninstall, ветки Software, службы, автозапуск, ассоциации и брандмауэр. */
     void scan_registry_findsProgramLeftovers();
+    void scan_registry_skipsAmbiguousValueNames();
 
     /** @brief Посторонние и защищённые расположения в результат не попадают. */
     void scan_skipsUnrelatedAndProtectedLocations();
@@ -104,6 +116,8 @@ private slots:
 
     /** @brief Настоящее чтение реестра работает в тестовой ветке проекта. */
     void registryReader_readsTestBranch();
+    void registryReader_doesNotCreateMissingKeys();
+    void scan_doesNotRecreateUninstalledRegistryKey();
 
 private:
     std::unique_ptr<QTemporaryDir> m_sandbox; /**< Песочница файловой системы. */
@@ -321,6 +335,36 @@ void LeftoverScannerTest::scan_registry_findsProgramLeftovers()
     QVERIFY(foundFirewallValue);
 }
 
+void LeftoverScannerTest::scan_registry_skipsAmbiguousValueNames()
+{
+    const QString startup = m_settings.startupRoots.first();
+    const QString firewall = m_settings.firewallRulesRoot;
+    const QString legitimate = QStringLiteral("Vendor App");
+    const QStringList ambiguous = {QString{},
+                                   QStringLiteral("Default"),
+                                   QStringLiteral("."),
+                                   QStringLiteral("Vendor/App"),
+                                   QStringLiteral("Vendor\\App"),
+                                   QStringLiteral("Vendor App ")};
+    for (const QString &root : {startup, firewall}) {
+        const QString command = m_registry->value(root, legitimate);
+        QVERIFY(!command.isEmpty());
+        for (const auto &name : ambiguous)
+            m_registry->values[root].insert(name, command);
+    }
+
+    QStringList startupMatches;
+    QStringList firewallMatches;
+    for (const auto &item : m_scanner->scan(m_program)) {
+        if (item.path.startsWith(startup + u'\\'))
+            startupMatches.append(item.registryValueName);
+        else if (item.path.startsWith(firewall + u'\\'))
+            firewallMatches.append(item.registryValueName);
+    }
+    QCOMPARE(startupMatches, QStringList{legitimate});
+    QCOMPARE(firewallMatches, QStringList{legitimate});
+}
+
 void LeftoverScannerTest::scan_skipsUnrelatedAndProtectedLocations()
 {
     const QString root = m_sandbox->path();
@@ -392,14 +436,81 @@ void LeftoverScannerTest::registryReader_readsTestBranch()
     QCOMPARE(writer.status(), QSettings::NoError);
 
     const QString shortRoot = QStringLiteral("HKCU\\Software\\ElectroCleanTest\\Reader");
-    electroclean::QSettingsRegistryReader reader;
+    const electroclean::WindowsRegistryReader reader;
     QVERIFY(reader.keyExists(shortRoot));
+    QVERIFY(reader.keyExists(nativeRoot));
     QVERIFY(reader.childKeys(shortRoot).contains(shortRoot + QStringLiteral("\\Child")));
     QCOMPARE(reader.valueNames(shortRoot), QStringList{QStringLiteral("Value")});
     QCOMPARE(reader.value(shortRoot, QStringLiteral("Value")), QStringLiteral("data"));
     QCOMPARE(reader.value(shortRoot + QStringLiteral("\\Child"), QStringLiteral("Name")),
              QStringLiteral("Vendor App"));
-    QVERIFY(!reader.keyExists(shortRoot + QStringLiteral("\\Missing")));
+
+    const QString relative = QStringLiteral("Software\\ElectroCleanTest\\Reader\\Extra");
+    HKEY handle = nullptr;
+    QCOMPARE(RegCreateKeyExW(HKEY_CURRENT_USER, relative.toStdWString().c_str(), 0, nullptr, 0,
+                             KEY_SET_VALUE, nullptr, &handle, nullptr),
+             ERROR_SUCCESS);
+    const wchar_t expandable[] = L"%SystemRoot%\\Test.exe";
+    const auto writeExpandable =
+        RegSetValueExW(handle, L"Path", 0, REG_EXPAND_SZ,
+                       reinterpret_cast<const BYTE *>(expandable), sizeof(expandable));
+    const DWORD number = 42;
+    const auto writeNumber = RegSetValueExW(
+        handle, L"Number", 0, REG_DWORD, reinterpret_cast<const BYTE *>(&number), sizeof(number));
+    RegCloseKey(handle);
+    QCOMPARE(writeExpandable, ERROR_SUCCESS);
+    QCOMPARE(writeNumber, ERROR_SUCCESS);
+    const QString extra = shortRoot + QStringLiteral("\\Extra");
+    QCOMPARE(reader.value(extra, QStringLiteral("Path")), QStringLiteral("%SystemRoot%\\Test.exe"));
+    QVERIFY(reader.value(extra, QStringLiteral("Number")).isEmpty());
+
+    const QString emptyRelative = QStringLiteral("Software\\ElectroCleanTest\\Reader\\Empty");
+    QCOMPARE(RegCreateKeyExW(HKEY_CURRENT_USER, emptyRelative.toStdWString().c_str(), 0, nullptr, 0,
+                             KEY_READ, nullptr, &handle, nullptr),
+             ERROR_SUCCESS);
+    RegCloseKey(handle);
+    const QString empty = shortRoot + QStringLiteral("\\Empty");
+    QVERIFY(reader.keyExists(empty));
+    QVERIFY(reader.childKeys(empty).isEmpty());
+    QVERIFY(reader.valueNames(empty).isEmpty());
+}
+
+void LeftoverScannerTest::registryReader_doesNotCreateMissingKeys()
+{
+    const QString path = QStringLiteral("Software\\ElectroCleanTest\\Reader\\Missing");
+    const QString fullPath = QStringLiteral("HKCU\\") + path;
+    const electroclean::WindowsRegistryReader reader;
+    QCOMPARE(testRegistryKeyStatus(path), ERROR_FILE_NOT_FOUND);
+    QVERIFY(!reader.keyExists(fullPath));
+    QCOMPARE(testRegistryKeyStatus(path), ERROR_FILE_NOT_FOUND);
+    QVERIFY(reader.childKeys(fullPath).isEmpty());
+    QCOMPARE(testRegistryKeyStatus(path), ERROR_FILE_NOT_FOUND);
+    QVERIFY(reader.valueNames(fullPath).isEmpty());
+    QCOMPARE(testRegistryKeyStatus(path), ERROR_FILE_NOT_FOUND);
+    QVERIFY(reader.value(fullPath, QStringLiteral("Value")).isEmpty());
+    QCOMPARE(testRegistryKeyStatus(path), ERROR_FILE_NOT_FOUND);
+}
+
+void LeftoverScannerTest::scan_doesNotRecreateUninstalledRegistryKey()
+{
+    const QString path = QStringLiteral("Software\\ElectroCleanTest\\Reader\\Simulated_is1");
+    m_program.registryPath = QStringLiteral("HKCU\\") + path;
+    m_program.installLocation.clear();
+    {
+        QSettings writer(QStringLiteral("HKEY_CURRENT_USER\\") + path, QSettings::NativeFormat);
+        writer.setValue(QStringLiteral("DisplayName"), m_program.name);
+        writer.sync();
+        QCOMPARE(writer.status(), QSettings::NoError);
+    }
+    const WindowsLeftoverScanner scanner{LeftoverScanSettings{}};
+    const auto installed = scanner.scan(m_program);
+    QCOMPARE(installed.size(), 1);
+    QCOMPARE(installed.first().path, m_program.registryPath);
+
+    QCOMPARE(RegDeleteKeyW(HKEY_CURRENT_USER, path.toStdWString().c_str()), ERROR_SUCCESS);
+    QCOMPARE(testRegistryKeyStatus(path), ERROR_FILE_NOT_FOUND);
+    QVERIFY(scanner.scan(m_program).isEmpty());
+    QCOMPARE(testRegistryKeyStatus(path), ERROR_FILE_NOT_FOUND);
 }
 
 QTEST_GUILESS_MAIN(LeftoverScannerTest)

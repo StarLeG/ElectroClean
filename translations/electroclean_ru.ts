@@ -268,6 +268,10 @@
         <translation>Карантин…</translation>
     </message>
     <message>
+        <source>Автозагрузка…</source>
+        <translation>Автозагрузка…</translation>
+    </message>
+    <message>
         <location line="+4"/>
         <source>Выход</source>
         <translation>Выход</translation>
@@ -1404,6 +1408,327 @@
         <location line="+1"/>
         <source>Штатный деинсталлятор завершился с кодом %1.</source>
         <translation>Штатный деинсталлятор завершился с кодом %1.</translation>
+    </message>
+</context>
+<context>
+    <name>electroclean::StartupDialog</name>
+    <message>
+        <source>Подробности…</source>
+        <translation>Подробности…</translation>
+    </message>
+    <message>
+        <source>Ход операции с автозагрузкой</source>
+        <translation>Ход операции с автозагрузкой</translation>
+    </message>
+    <message>
+        <source>Остановить</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Остановка после текущей записи…</source>
+        <translation>Остановка после текущей записи…</translation>
+    </message>
+    <message>
+        <source>Удалить проверенные записи из автозагрузки? Сами программы не будут удалены.
+
+%1
+
+Полный список записей можно раскрыть в подробностях.</source>
+        <translation>Удалить проверенные записи из автозагрузки? Сами программы не будут удалены.
+
+%1
+
+Полный список записей можно раскрыть в подробностях.</translation>
+    </message>
+    <message>
+        <source>Проверка остановлена. Ни одна запись не удалена.</source>
+        <translation>Проверка остановлена. Ни одна запись не удалена.</translation>
+    </message>
+    <message>
+        <source>Операция остановлена. Уже выполненные изменения сохранены. %1</source>
+        <translation>Операция остановлена. Уже выполненные изменения сохранены. %1</translation>
+    </message>
+    <message>
+        <source>Готово к удалению: %1. Пропущено: %2. Ошибок: %3.</source>
+        <translation>Готово к удалению: %1. Пропущено: %2. Ошибок: %3.</translation>
+    </message>
+    <message>
+        <source>Выполнено: %1. Пропущено: %2. Ошибок: %3.</source>
+        <translation>Выполнено: %1. Пропущено: %2. Ошибок: %3.</translation>
+    </message>
+    <message>
+        <source>%1 — %2
+Расположение: %3</source>
+        <translation>%1 — %2
+Расположение: %3</translation>
+    </message>
+    <message>
+        <source>Пропущено: действие недоступно для этой записи.</source>
+        <translation>Пропущено: действие недоступно для этой записи.</translation>
+    </message>
+    <message>
+        <source>Пропущено: нужное состояние уже установлено.</source>
+        <translation>Пропущено: нужное состояние уже установлено.</translation>
+    </message>
+    <message>
+        <source>Пропущено после остановки операции.</source>
+        <translation>Пропущено после остановки операции.</translation>
+    </message>
+    <message>
+        <source>Выполнено</source>
+        <translation>Выполнено</translation>
+    </message>
+    <message>
+        <source>Готова к удалению</source>
+        <translation>Готова к удалению</translation>
+    </message>
+    <message>
+        <source>Результат операции</source>
+        <translation>Результат операции</translation>
+    </message>
+    <message>
+        <source>. Выбрано: %1</source>
+        <translation>. Выбрано: %1</translation>
+    </message>
+    <message>
+        <source>Включить</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <source>Отключить</source>
+        <translation>Отключить</translation>
+    </message>
+    <message>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</source>
+        <translation>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</translation>
+    </message>
+    <message>
+        <source>Изменение состояния автозагрузки…</source>
+        <translation>Изменение состояния автозагрузки…</translation>
+    </message>
+    <message>
+        <source>Запись включена. Настройка действует при следующем входе.</source>
+        <translation>Запись включена. Настройка действует при следующем входе.</translation>
+    </message>
+    <message>
+        <source>Запись отключена. Настройка действует при следующем входе.</source>
+        <translation>Запись отключена. Настройка действует при следующем входе.</translation>
+    </message>
+    <message>
+        <source>Запись изменилась вне ElectroClean. Обновите список и повторите попытку.</source>
+        <translation>Запись изменилась вне ElectroClean. Обновите список и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Эта запись доступна только для просмотра.</source>
+        <translation>Эта запись доступна только для просмотра.</translation>
+    </message>
+    <message>
+        <source>Недостаточно прав для изменения автозагрузки.</source>
+        <translation>Недостаточно прав для изменения автозагрузки.</translation>
+    </message>
+    <message>
+        <source>Не удалось выполнить операцию с записью автозагрузки.</source>
+        <translation>Не удалось выполнить операцию с записью автозагрузки.</translation>
+    </message>
+    <message>
+        <source>Добавить…</source>
+        <translation>Добавить…</translation>
+    </message>
+    <message>
+        <source>Удалить…</source>
+        <translation>Удалить…</translation>
+    </message>
+    <message>
+        <source>Добавление записи автозагрузки</source>
+        <translation>Добавление записи автозагрузки</translation>
+    </message>
+    <message>
+        <source>Обзор…</source>
+        <translation>Обзор…</translation>
+    </message>
+    <message>
+        <source>Реестр (Run)</source>
+        <translation>Реестр (Run)</translation>
+    </message>
+    <message>
+        <source>Ярлык в папке автозагрузки</source>
+        <translation>Ярлык в папке автозагрузки</translation>
+    </message>
+    <message>
+        <source>Имя:</source>
+        <translation>Имя:</translation>
+    </message>
+    <message>
+        <source>Программа (.exe):</source>
+        <translation>Программа (.exe):</translation>
+    </message>
+    <message>
+        <source>Аргументы (необязательно):</source>
+        <translation>Аргументы (необязательно):</translation>
+    </message>
+    <message>
+        <source>Источник:</source>
+        <translation>Источник:</translation>
+    </message>
+    <message>
+        <source>Запись создаётся для текущего пользователя. Для Run действует ограничение Windows на длину команды.</source>
+        <translation>Запись создаётся для текущего пользователя. Для Run действует ограничение Windows на длину команды.</translation>
+    </message>
+    <message>
+        <source>Добавить</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>Выберите программу</source>
+        <translation>Выберите программу</translation>
+    </message>
+    <message>
+        <source>Программы Windows (*.exe)</source>
+        <translation>Программы Windows (*.exe)</translation>
+    </message>
+    <message>
+        <source>Добавление записи…</source>
+        <translation>Добавление записи…</translation>
+    </message>
+    <message>
+        <source>Проверка записей перед удалением…</source>
+        <translation>Проверка записей перед удалением…</translation>
+    </message>
+    <message>
+        <source>Удаление записей автозагрузки</source>
+        <translation>Удаление записей автозагрузки</translation>
+    </message>
+    <message>
+        <source>Удалить запись «%1» из автозагрузки?
+
+Расположение: %2
+
+Сама программа не будет удалена.</source>
+        <translation>Удалить запись «%1» из автозагрузки?
+
+Расположение: %2
+
+Сама программа не будет удалена.</translation>
+    </message>
+    <message>
+        <source>Удалить</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Удаление записей…</source>
+        <translation>Удаление записей…</translation>
+    </message>
+    <message>
+        <source>Запись добавлена в автозагрузку.</source>
+        <translation>Запись добавлена в автозагрузку.</translation>
+    </message>
+    <message>
+        <source>Запись удалена из автозагрузки.</source>
+        <translation>Запись удалена из автозагрузки.</translation>
+    </message>
+    <message>
+        <source>Запись с таким именем уже есть в выбранном источнике. Она не изменена.</source>
+        <translation>Запись с таким именем уже есть в выбранном источнике. Она не изменена.</translation>
+    </message>
+    <message>
+        <source>Проверьте имя, путь к локальному файлу .exe и длину команды.</source>
+        <translation>Проверьте имя, путь к локальному файлу .exe и длину команды.</translation>
+    </message>
+    <message>
+        <source>Автозагрузка</source>
+        <translation>Автозагрузка</translation>
+    </message>
+    <message>
+        <source>Поиск по имени, команде или расположению</source>
+        <translation>Поиск по имени, команде или расположению</translation>
+    </message>
+    <message>
+        <source>Имя</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Источник</source>
+        <translation>Источник</translation>
+    </message>
+    <message>
+        <source>Состояние</source>
+        <translation>Состояние</translation>
+    </message>
+    <message>
+        <source>Цель</source>
+        <translation>Цель</translation>
+    </message>
+    <message>
+        <source>Команда</source>
+        <translation>Команда</translation>
+    </message>
+    <message>
+        <source>Расположение</source>
+        <translation>Расположение</translation>
+    </message>
+    <message>
+        <source>Ход чтения автозагрузки</source>
+        <translation>Ход чтения автозагрузки</translation>
+    </message>
+    <message>
+        <source>Обновить</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>Отменить чтение</source>
+        <translation>Отменить чтение</translation>
+    </message>
+    <message>
+        <source>Отмена чтения…</source>
+        <translation>Отмена чтения…</translation>
+    </message>
+    <message>
+        <source>Чтение записей автозагрузки…</source>
+        <translation>Чтение записей автозагрузки…</translation>
+    </message>
+    <message>
+        <source>(По умолчанию)</source>
+        <translation>(По умолчанию)</translation>
+    </message>
+    <message>
+        <source>Не удалось полностью прочитать: %1</source>
+        <translation>Не удалось полностью прочитать: %1</translation>
+    </message>
+    <message>
+        <source>Показано: %1 из %2</source>
+        <translation>Показано: %1 из %2</translation>
+    </message>
+    <message>
+        <source>Чтение отменено. %1</source>
+        <translation>Чтение отменено. %1</translation>
+    </message>
+    <message>
+        <source>Папка автозагрузки</source>
+        <translation>Папка автозагрузки</translation>
+    </message>
+    <message>
+        <source>Включено</source>
+        <translation>Включено</translation>
+    </message>
+    <message>
+        <source>Отключено</source>
+        <translation>Отключено</translation>
+    </message>
+    <message>
+        <source>Неизвестно</source>
+        <translation>Неизвестно</translation>
+    </message>
+    <message>
+        <source>Найдена</source>
+        <translation>Найдена</translation>
+    </message>
+    <message>
+        <source>Не найдена</source>
+        <translation>Не найдена</translation>
+    </message>
+    <message>
+        <source>Не проверена</source>
+        <translation>Не проверена</translation>
     </message>
 </context>
 </TS>

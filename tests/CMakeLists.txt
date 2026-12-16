@@ -101,6 +101,10 @@ qt_add_executable(tst_quarantinedialog tst_quarantinedialog.cpp)
 target_link_libraries(tst_quarantinedialog PRIVATE ElectroClean::ui Qt6::Test)
 add_test(NAME quarantinedialog COMMAND tst_quarantinedialog)
 
+qt_add_executable(tst_startupdialog tst_startupdialog.cpp)
+target_link_libraries(tst_startupdialog PRIVATE ElectroClean::ui Qt6::Test)
+add_test(NAME startupdialog COMMAND tst_startupdialog)
+
 if(TARGET electroclean-cli)
     add_test(NAME cli_info COMMAND electroclean-cli)
     add_test(NAME cli_version COMMAND electroclean-cli --version)
@@ -119,6 +123,10 @@ if(WIN32)
     qt_add_executable(tst_windowsbackend tst_windowsbackend.cpp)
     target_link_libraries(tst_windowsbackend PRIVATE ElectroClean::platform Qt6::Gui Qt6::Test)
     add_test(NAME windowsbackend COMMAND tst_windowsbackend)
+
+    qt_add_executable(tst_windowsstartupmanager tst_windowsstartupmanager.cpp)
+    target_link_libraries(tst_windowsstartupmanager PRIVATE ElectroClean::platform Qt6::Test)
+    add_test(NAME windowsstartupmanager COMMAND tst_windowsstartupmanager)
 
     qt_add_executable(tst_leftoverscanner tst_leftoverscanner.cpp)
     target_link_libraries(tst_leftoverscanner PRIVATE ElectroClean::platform Qt6::Test)
