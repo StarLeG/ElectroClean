@@ -1413,6 +1413,30 @@
 <context>
     <name>electroclean::StartupDialog</name>
     <message>
+        <source>Права администратора</source>
+        <translation>Права администратора</translation>
+    </message>
+    <message>
+        <source>%1 системную запись «%2»?
+
+Расположение: %3
+
+Права администратора нужны только для этой операции.</source>
+        <translation>%1 системную запись «%2»?
+
+Расположение: %3
+
+Права администратора нужны только для этой операции.</translation>
+    </message>
+    <message>
+        <source>Пропущено: системные записи переключаются только по одной.</source>
+        <translation>Пропущено: системные записи переключаются только по одной.</translation>
+    </message>
+    <message>
+        <source>Запрос повышения прав отменён. Запись не изменена.</source>
+        <translation>Запрос повышения прав отменён. Запись не изменена.</translation>
+    </message>
+    <message>
         <source>Планировщик заданий</source>
         <translation>Планировщик заданий</translation>
     </message>
@@ -1507,8 +1531,8 @@
         <translation>Отключить</translation>
     </message>
     <message>
-        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи, RunOnce и задания планировщика доступны только для просмотра.</source>
-        <translation>Выделяйте несколько записей с Ctrl или Shift. Системные записи, RunOnce и задания планировщика доступны только для просмотра.</translation>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи переключаются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</source>
+        <translation>Выделяйте несколько записей с Ctrl или Shift. Системные записи переключаются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</translation>
     </message>
     <message>
         <source>Изменение состояния автозагрузки…</source>

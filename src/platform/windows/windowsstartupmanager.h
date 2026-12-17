@@ -56,6 +56,7 @@ private:
     QList<RegistryLocation> m_registry;
     QList<FolderLocation> m_folders;
     bool m_includeScheduler = false;
+    bool m_allowSystemElevation = false;
 };
 
 } // namespace electroclean

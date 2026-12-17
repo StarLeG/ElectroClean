@@ -118,8 +118,9 @@ StartupDialog::StartupDialog(std::shared_ptr<const IStartupManager> manager, QWi
     feedbackRow->addWidget(m_details);
     layout->addLayout(feedbackRow);
     layout->addWidget(m_progress);
-    auto *scope = new QLabel(tr("Выделяйте несколько записей с Ctrl или Shift. Системные записи, "
-                                "RunOnce и задания планировщика доступны только для просмотра."),
+    auto *scope = new QLabel(tr("Выделяйте несколько записей с Ctrl или Shift. Системные записи "
+                                "переключаются по одной с запросом UAC. RunOnce и задания "
+                                "планировщика доступны только для просмотра."),
                              this);
     scope->setWordWrap(true);
     layout->addWidget(scope);
@@ -259,7 +260,8 @@ QList<int> StartupDialog::selectedSourceRows() const
     return rows;
 }
 
-StartupDialog::SkipReason StartupDialog::skipReason(const StartupEntry &entry, Operation operation)
+StartupDialog::SkipReason StartupDialog::skipReason(const StartupEntry &entry, Operation operation,
+                                                    bool singleSelection)
 {
     if (operation == Operation::PreviewRemoval || operation == Operation::Remove)
         return entry.canRemove ? SkipReason::None : SkipReason::Unsupported;
@@ -267,7 +269,11 @@ StartupDialog::SkipReason StartupDialog::skipReason(const StartupEntry &entry, O
         return SkipReason::Unsupported;
     const auto desired =
         operation == Operation::Enable ? StartupStatus::Enabled : StartupStatus::Disabled;
-    return entry.status == desired ? SkipReason::AlreadySet : SkipReason::None;
+    if (entry.status == desired)
+        return SkipReason::AlreadySet;
+    if (entry.requiresElevation && !singleSelection)
+        return SkipReason::SystemNeedsSingleSelection;
+    return SkipReason::None;
 }
 
 void StartupDialog::updateActions()
@@ -277,11 +283,16 @@ void StartupDialog::updateActions()
     bool disable = false;
     bool remove = false;
     if (ready) {
-        for (const int row : selectedSourceRows()) {
+        const auto rows = selectedSourceRows();
+        const bool singleSelection = rows.size() == 1;
+        for (const int row : rows) {
             const auto &entry = m_entries.at(row);
-            enable = enable || skipReason(entry, Operation::Enable) == SkipReason::None;
-            disable = disable || skipReason(entry, Operation::Disable) == SkipReason::None;
-            remove = remove || skipReason(entry, Operation::PreviewRemoval) == SkipReason::None;
+            enable =
+                enable || skipReason(entry, Operation::Enable, singleSelection) == SkipReason::None;
+            disable = disable ||
+                      skipReason(entry, Operation::Disable, singleSelection) == SkipReason::None;
+            remove = remove || skipReason(entry, Operation::PreviewRemoval, singleSelection) ==
+                                   SkipReason::None;
         }
     }
     m_enable->setEnabled(enable);
@@ -294,8 +305,28 @@ void StartupDialog::changeEnabled(bool enabled)
 {
     if (!(enabled ? m_enable : m_disable)->isEnabled())
         return;
-    startBatch(enabled ? Operation::Enable : Operation::Disable, selectedSourceRows(),
+    const auto rows = selectedSourceRows();
+    if (rows.size() == 1) {
+        const auto &entry = m_entries.at(rows.first());
+        if (entry.requiresElevation && !confirmSystemChange(entry, enabled))
+            return;
+    }
+    startBatch(enabled ? Operation::Enable : Operation::Disable, rows,
                tr("Изменение состояния автозагрузки…"));
+}
+
+bool StartupDialog::confirmSystemChange(const StartupEntry &entry, bool enabled)
+{
+    const QString action = enabled ? tr("Включить") : tr("Отключить");
+    QMessageBox confirmation(QMessageBox::Question, tr("Права администратора"),
+                             tr("%1 системную запись «%2»?\n\nРасположение: %3\n\nПрава "
+                                "администратора нужны только для этой операции.")
+                                 .arg(action, entry.name, entry.location),
+                             QMessageBox::Yes | QMessageBox::Cancel, this);
+    confirmation.setObjectName(QStringLiteral("startupConfirmElevation"));
+    confirmation.setTextFormat(Qt::PlainText);
+    confirmation.setDefaultButton(QMessageBox::Cancel);
+    return confirmation.exec() == QMessageBox::Yes;
 }
 
 void StartupDialog::showAddForm()
@@ -454,7 +485,7 @@ void StartupDialog::startBatch(Operation operation, const QList<int> &rows, cons
             int completed = 0;
             for (const auto &[row, entry] : entries) {
                 ItemResult result{row};
-                result.skipped = skipReason(entry, operation);
+                result.skipped = skipReason(entry, operation, entries.size() == 1);
                 if (result.skipped == SkipReason::None) {
                     if (stop && stop->load()) {
                         result.skipped = SkipReason::Stopped;
@@ -605,6 +636,8 @@ QString StartupDialog::resultText(const ItemResult &item) const
         return tr("Пропущено: действие недоступно для этой записи.");
     case SkipReason::AlreadySet:
         return tr("Пропущено: нужное состояние уже установлено.");
+    case SkipReason::SystemNeedsSingleSelection:
+        return tr("Пропущено: системные записи переключаются только по одной.");
     case SkipReason::Stopped:
         return tr("Пропущено после остановки операции.");
     case SkipReason::None:
@@ -621,6 +654,8 @@ QString StartupDialog::resultText(const ItemResult &item) const
         return tr("Эта запись доступна только для просмотра.");
     case StartupChangeResult::AccessDenied:
         return tr("Недостаточно прав для изменения автозагрузки.");
+    case StartupChangeResult::ElevationCancelled:
+        return tr("Запрос повышения прав отменён. Запись не изменена.");
     case StartupChangeResult::AlreadyExists:
         return tr("Запись с таким именем уже есть в выбранном источнике. Она не изменена.");
     case StartupChangeResult::InvalidInput:

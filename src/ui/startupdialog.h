@@ -45,6 +45,7 @@ private:
         None,
         Unsupported,
         AlreadySet,
+        SystemNeedsSingleSelection,
         Stopped
     };
     struct ItemResult
@@ -65,6 +66,7 @@ private:
     void updateActions();
     QList<int> selectedSourceRows() const;
     void changeEnabled(bool enabled);
+    bool confirmSystemChange(const StartupEntry &entry, bool enabled);
     void showAddForm();
     void previewRemoval();
     void confirmRemoval(const ChangeReport &report);
@@ -74,7 +76,8 @@ private:
     void endChange(const QString &message, const QString &details = {}, bool reloadList = false);
     void applyResults(const ChangeReport &report);
     void showReportDetails();
-    static SkipReason skipReason(const StartupEntry &entry, Operation operation);
+    static SkipReason skipReason(const StartupEntry &entry, Operation operation,
+                                 bool singleSelection);
     QString countResults(const ChangeReport &report, StartupChangeResult success) const;
     QString reportDetails(const ChangeReport &report) const;
     QString resultText(const ItemResult &item) const;

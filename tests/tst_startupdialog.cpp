@@ -73,12 +73,29 @@ public:
             task.account = QStringLiteral("EXAMPLE\\operator");
             snapshot.entries.append(task);
         }
+        if (includeSystemEntry) {
+            StartupEntry system;
+            system.name = QStringLiteral("System Example");
+            system.command = QStringLiteral("example.exe");
+            system.location = QStringLiteral("HKLM\\Run");
+            system.status = systemStatus.load();
+            system.canToggle = true;
+            system.requiresElevation = true;
+            snapshot.entries.append(system);
+        }
         return snapshot;
     }
 
     StartupChangeResult setEnabled(const StartupEntry &entry, bool enabled) const override
     {
         calledOffGuiThread = QThread::currentThread() != QCoreApplication::instance()->thread();
+        if (entry.requiresElevation && entry.name == QStringLiteral("System Example")) {
+            ++systemCalls;
+            const auto outcome = systemResult.load();
+            if (outcome == StartupChangeResult::Applied)
+                systemStatus.store(enabled ? StartupStatus::Enabled : StartupStatus::Disabled);
+            return outcome;
+        }
         if (entry.name != QStringLiteral("Alpha") || entry.status != status.load())
             return StartupChangeResult::Changed;
         const auto result = changeResult.load();
@@ -110,6 +127,10 @@ public:
     }
 
     bool includeTask = false;
+    bool includeSystemEntry = false;
+    mutable std::atomic_int systemCalls = 0;
+    mutable std::atomic<StartupStatus> systemStatus = StartupStatus::Disabled;
+    std::atomic<StartupChangeResult> systemResult = StartupChangeResult::Applied;
     mutable std::atomic_int previews = 0;
     mutable std::atomic_bool removed = false;
     mutable std::atomic_bool added = false;
@@ -232,6 +253,7 @@ class StartupDialogTest : public QObject
 private slots:
     void displaysAndFiltersEntries();
     void displaysScheduledTasksAsReadOnly();
+    void elevatesOnlyOneConfirmedSystemEntry();
     void cancelsRefreshWithoutClearingList();
     void togglesOnlyTheSelectedEditableEntry();
     void reportsStaleEntriesWithoutChangingTheirDisplayedStatus();
@@ -297,6 +319,64 @@ void StartupDialogTest::displaysScheduledTasksAsReadOnly()
     QVERIFY(!enable->isEnabled());
     QVERIFY(!disable->isEnabled());
     QVERIFY(!remove->isEnabled());
+}
+
+void StartupDialogTest::elevatesOnlyOneConfirmedSystemEntry()
+{
+    auto manager = std::make_shared<FakeStartupManager>();
+    manager->includeSystemEntry = true;
+    StartupDialog dialog(manager);
+    auto *table = dialog.findChild<QTableView *>(QStringLiteral("startupTable"));
+    auto *search = dialog.findChild<QLineEdit *>(QStringLiteral("startupSearch"));
+    auto *enable = dialog.findChild<QPushButton *>(QStringLiteral("startupEnable"));
+    const auto *remove = dialog.findChild<QPushButton *>(QStringLiteral("startupRemove"));
+    const auto *feedback = dialog.findChild<QLabel *>(QStringLiteral("startupFeedback"));
+    QVERIFY(table && search && enable && remove && feedback);
+    const auto *model = table->model();
+    QTRY_COMPARE(model->rowCount(), 3);
+    table->selectAll();
+    enable->click();
+    QTRY_VERIFY(
+        feedback->text().contains(QStringLiteral("Выполнено: 1. Пропущено: 2. Ошибок: 0.")));
+    QCOMPARE(manager->status.load(), StartupStatus::Enabled);
+    QCOMPARE(manager->systemCalls.load(), 0);
+
+    search->setText(QStringLiteral("System Example"));
+    QCOMPARE(model->rowCount(), 1);
+    table->selectRow(0);
+    QVERIFY(enable->isEnabled());
+    QVERIFY(!remove->isEnabled());
+
+    bool sawExpectedConfirmation = false;
+    const auto answer = [&](QMessageBox::StandardButton choice) {
+        QTimer::singleShot(0, &dialog, [&, choice] {
+            auto *box = dialog.findChild<QMessageBox *>(QStringLiteral("startupConfirmElevation"));
+            if (!box)
+                return;
+            sawExpectedConfirmation = box->text().contains(QStringLiteral("System Example")) &&
+                                      box->text().contains(QStringLiteral("HKLM\\Run")) &&
+                                      box->defaultButton() == box->button(QMessageBox::Cancel);
+            if (auto *button = box->button(choice))
+                button->click();
+            else
+                box->reject();
+        });
+        enable->click();
+    };
+    answer(QMessageBox::Cancel);
+    QVERIFY(sawExpectedConfirmation);
+    QCOMPARE(manager->systemCalls.load(), 0);
+    manager->systemResult = StartupChangeResult::ElevationCancelled;
+    answer(QMessageBox::Yes);
+    QTRY_VERIFY(feedback->text().contains(QStringLiteral("Запрос повышения прав отменён")));
+    QCOMPARE(manager->systemCalls.load(), 1);
+    QCOMPARE(model->index(0, 2).data().toString(), QStringLiteral("Отключено"));
+    QVERIFY(enable->isEnabled());
+
+    manager->systemResult = StartupChangeResult::Applied;
+    answer(QMessageBox::Yes);
+    QTRY_COMPARE(model->index(0, 2).data().toString(), QStringLiteral("Включено"));
+    QCOMPARE(manager->systemCalls.load(), 2);
 }
 
 void StartupDialogTest::cancelsRefreshWithoutClearingList()

@@ -68,6 +68,10 @@ add_subdirectory(src/core)
 add_subdirectory(src/platform)
 add_subdirectory(src/ui)
 
+if(TARGET electroclean-startup-helper)
+    add_dependencies(electroclean electroclean-startup-helper)
+endif()
+
 if(ELECTROCLEAN_BUILD_CLI)
     add_subdirectory(src/cli)
 endif()
@@ -101,6 +105,10 @@ install(
 
 if(ELECTROCLEAN_BUILD_CLI)
     install(TARGETS electroclean-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+
+if(TARGET electroclean-startup-helper)
+    install(TARGETS electroclean-startup-helper RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
 # Скрипт развёртывания копирует Qt-библиотеки рядом с exe (динамическая
