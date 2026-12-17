@@ -141,7 +141,7 @@ struct StartupEntry
     QByteArray revision; /**< Метка для проверки, что запись не заменили после чтения. */
     bool canRemove = false;
     QString account{}; /**< Учётная запись или группа запуска, если указана источником. */
-    bool requiresElevation = false; /**< Переключение требует отдельного системного запроса. */
+    bool requiresElevation = false; /**< Изменение требует отдельного системного запроса. */
 };
 
 struct NewStartupEntry

@@ -119,7 +119,7 @@ StartupDialog::StartupDialog(std::shared_ptr<const IStartupManager> manager, QWi
     layout->addLayout(feedbackRow);
     layout->addWidget(m_progress);
     auto *scope = new QLabel(tr("Выделяйте несколько записей с Ctrl или Shift. Системные записи "
-                                "переключаются по одной с запросом UAC. RunOnce и задания "
+                                "изменяются по одной с запросом UAC. RunOnce и задания "
                                 "планировщика доступны только для просмотра."),
                              this);
     scope->setWordWrap(true);
@@ -263,17 +263,16 @@ QList<int> StartupDialog::selectedSourceRows() const
 StartupDialog::SkipReason StartupDialog::skipReason(const StartupEntry &entry, Operation operation,
                                                     bool singleSelection)
 {
+    const auto selection = entry.requiresElevation && !singleSelection
+                               ? SkipReason::SystemNeedsSingleSelection
+                               : SkipReason::None;
     if (operation == Operation::PreviewRemoval || operation == Operation::Remove)
-        return entry.canRemove ? SkipReason::None : SkipReason::Unsupported;
+        return entry.canRemove ? selection : SkipReason::Unsupported;
     if (!entry.canToggle || entry.status == StartupStatus::Unknown)
         return SkipReason::Unsupported;
     const auto desired =
         operation == Operation::Enable ? StartupStatus::Enabled : StartupStatus::Disabled;
-    if (entry.status == desired)
-        return SkipReason::AlreadySet;
-    if (entry.requiresElevation && !singleSelection)
-        return SkipReason::SystemNeedsSingleSelection;
-    return SkipReason::None;
+    return entry.status == desired ? SkipReason::AlreadySet : selection;
 }
 
 void StartupDialog::updateActions()
@@ -421,6 +420,10 @@ void StartupDialog::confirmRemoval(const ChangeReport &report)
         message = tr("Удалить запись «%1» из автозагрузки?\n\nРасположение: %2\n\nСама программа "
                      "не будет удалена.")
                       .arg(entry.name, entry.location);
+        if (entry.requiresElevation)
+            message +=
+                tr("\n\nДля удаления этой системной записи Windows запросит права администратора. "
+                   "Запись не будет помещена в карантин.");
         details = entry.command;
     } else {
         message = tr("Удалить проверенные записи из автозагрузки? Сами программы не будут "
@@ -637,7 +640,7 @@ QString StartupDialog::resultText(const ItemResult &item) const
     case SkipReason::AlreadySet:
         return tr("Пропущено: нужное состояние уже установлено.");
     case SkipReason::SystemNeedsSingleSelection:
-        return tr("Пропущено: системные записи переключаются только по одной.");
+        return tr("Пропущено: системные записи изменяются только по одной.");
     case SkipReason::Stopped:
         return tr("Пропущено после остановки операции.");
     case SkipReason::None:

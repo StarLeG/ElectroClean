@@ -234,14 +234,22 @@ systemstartup::Source systemRunSource(View view)
     return view == View::X86 ? systemstartup::Source::Run32 : systemstartup::Source::Run64;
 }
 
+QByteArray systemRevision(const std::wstring &revision)
+{
+    return QString::fromStdWString(revision).toLatin1();
+}
+
 void setSystemRevision(StartupEntry &entry, systemstartup::Source source,
                        const std::wstring &revision)
 {
-    entry.canToggle =
-        !revision.empty() && systemstartup::validName(source, entry.name.toStdWString());
-    if (entry.canToggle) {
+    systemstartup::Request request{source, entry.name.toStdWString(), revision,
+                                   systemstartup::Action::Enable};
+    entry.canToggle = entry.canToggle && systemstartup::validRequest(request);
+    request.action = systemstartup::Action::Remove;
+    entry.canRemove = entry.canRemove && systemstartup::validRequest(request);
+    if (entry.canToggle || entry.canRemove) {
         entry.requiresElevation = true;
-        entry.revision = QString::fromStdWString(revision).toLatin1();
+        entry.revision = systemRevision(revision);
     }
 }
 
@@ -307,7 +315,9 @@ void readRegistry(const WindowsStartupManager::RegistryLocation &location, bool 
                           !entry.command.isEmpty() && !entry.command.contains(QChar::Null);
         if (location.scope == Scope::Machine) {
             entry.canToggle = entry.canToggle && allowElevation;
-            if (entry.canToggle)
+            entry.canRemove =
+                allowElevation && entry.source == StartupSource::Run && hasNamedRevision(entry);
+            if (entry.canToggle || entry.canRemove)
                 setSystemRevision(entry, systemRunSource(location.view),
                                   systemstartup::registryRevision(type, value.data(), dataSize));
         }
@@ -453,14 +463,15 @@ void readFolder(const WindowsStartupManager::FolderLocation &location, bool comA
         entry.revision = folderRevision(found);
         approval.apply(entry, found.cFileName);
         const bool regularFile = (found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0;
+        entry.canRemove =
+            regularFile && isShortcut(name) && (location.scope == Scope::User || allowElevation);
         if (location.scope == Scope::Machine) {
             entry.canToggle = entry.canToggle && allowElevation && regularFile;
-            if (entry.canToggle)
+            if (entry.canToggle || entry.canRemove)
                 setSystemRevision(entry, systemstartup::Source::CommonFolder,
                                   systemstartup::fileRevision(fileStamp(found)));
         }
         if (regularFile) {
-            entry.canRemove = location.scope == Scope::User && isShortcut(name);
             if (name.endsWith(QLatin1String(".lnk"), Qt::CaseInsensitive)) {
                 if (comAvailable)
                     readShortcut(entry);
@@ -484,6 +495,24 @@ StartupChangeResult changeError(LSTATUS error)
     if (missing(static_cast<DWORD>(error)) || error == ERROR_MORE_DATA)
         return StartupChangeResult::Changed;
     return StartupChangeResult::Failed;
+}
+
+StartupChangeResult verifyFolderEntry(const QString &folder, const StartupEntry &entry)
+{
+    if (probeLocalPath(folder) != StartupTarget::Exists)
+        return StartupChangeResult::Changed;
+    WIN32_FIND_DATAW found{};
+    const FindHandle search{FindFirstFileW(entry.location.toStdWString().c_str(), &found)};
+    if (search.value == INVALID_HANDLE_VALUE)
+        return changeError(static_cast<LSTATUS>(GetLastError()));
+    if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ||
+        QString::fromWCharArray(found.cFileName) != entry.name ||
+        (entry.requiresElevation && (found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0))
+        return StartupChangeResult::Changed;
+    const auto revision = entry.requiresElevation
+                              ? systemRevision(systemstartup::fileRevision(fileStamp(found)))
+                              : folderRevision(found);
+    return revision == entry.revision ? StartupChangeResult::Planned : StartupChangeResult::Changed;
 }
 
 StartupChangeResult writeApproval(const ApprovalLocation &location, const StartupEntry &entry,
@@ -526,9 +555,13 @@ StartupChangeResult verifyRegistryValue(HKEY key, const StartupEntry &entry)
     if (result != ERROR_SUCCESS)
         return changeError(result);
     if ((type != REG_SZ && type != REG_EXPAND_SZ) || size % sizeof(wchar_t) != 0 ||
-        registryRevision(type) != entry.revision || commandText(value, size) != entry.command)
+        commandText(value, size) != entry.command)
         return StartupChangeResult::Changed;
-    return StartupChangeResult::Planned;
+    const auto revision =
+        entry.requiresElevation
+            ? systemRevision(systemstartup::registryRevision(type, value.data(), size))
+            : registryRevision(type);
+    return revision == entry.revision ? StartupChangeResult::Planned : StartupChangeResult::Changed;
 }
 
 StartupChangeResult changeRegistry(const WindowsStartupManager::RegistryLocation &location,
@@ -713,11 +746,12 @@ bool isExpectedHelperImage(HANDLE file, const QString &path)
 }
 
 StartupChangeResult launchSystemStartupHelper(systemstartup::Source source,
-                                              const StartupEntry &entry, bool enabled)
+                                              const StartupEntry &entry,
+                                              systemstartup::Action action)
 {
     const auto arguments = systemstartup::encodeArguments(
         {source, entry.name.toStdWString(), QString::fromLatin1(entry.revision).toStdWString(),
-         enabled});
+         action});
     if (arguments.empty())
         return StartupChangeResult::ReadOnly;
     const QString helperPath =
@@ -853,6 +887,7 @@ StartupChangeResult WindowsStartupManager::setEnabled(const StartupEntry &entry,
     const auto expected = enabled ? StartupStatus::Disabled : StartupStatus::Enabled;
     if (!entry.canToggle || entry.status != expected || !hasNamedRevision(entry))
         return StartupChangeResult::ReadOnly;
+    const auto action = enabled ? systemstartup::Action::Enable : systemstartup::Action::Disable;
 
     if (entry.source == StartupSource::Run) {
         for (const auto &location : m_registry) {
@@ -861,8 +896,7 @@ StartupChangeResult WindowsStartupManager::setEnabled(const StartupEntry &entry,
                 continue;
             if (location.scope == Scope::Machine) {
                 if (m_allowSystemElevation && entry.requiresElevation)
-                    return launchSystemStartupHelper(systemRunSource(location.view), entry,
-                                                     enabled);
+                    return launchSystemStartupHelper(systemRunSource(location.view), entry, action);
             } else if (!entry.requiresElevation) {
                 return changeRegistry(location, entry, enabled);
             }
@@ -875,22 +909,15 @@ StartupChangeResult WindowsStartupManager::setEnabled(const StartupEntry &entry,
             if (location.scope == Scope::Machine) {
                 if (m_allowSystemElevation && entry.requiresElevation)
                     return launchSystemStartupHelper(systemstartup::Source::CommonFolder, entry,
-                                                     enabled);
+                                                     action);
                 continue;
             }
             if (entry.requiresElevation)
                 continue;
-            if (probeLocalPath(folder) != StartupTarget::Exists)
-                return StartupChangeResult::Changed;
-            WIN32_FIND_DATAW found{};
-            const FindHandle search{FindFirstFileW(entry.location.toStdWString().c_str(), &found)};
-            if (search.value == INVALID_HANDLE_VALUE)
-                return changeError(static_cast<LSTATUS>(GetLastError()));
-            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ||
-                QString::fromWCharArray(found.cFileName) != entry.name ||
-                folderRevision(found) != entry.revision)
-                return StartupChangeResult::Changed;
-            return writeApproval(location.approval, entry, enabled);
+            const auto verification = verifyFolderEntry(folder, entry);
+            return verification == StartupChangeResult::Planned
+                       ? writeApproval(location.approval, entry, enabled)
+                       : verification;
         }
     }
     return StartupChangeResult::ReadOnly;
@@ -931,15 +958,24 @@ StartupChangeResult WindowsStartupManager::add(const NewStartupEntry &entry) con
 StartupChangeResult WindowsStartupManager::remove(const StartupEntry &entry,
                                                   StartupRemovalMode mode) const
 {
-    if (!entry.canRemove || !hasNamedRevision(entry))
+    if (!entry.canRemove || !hasNamedRevision(entry) ||
+        (mode != StartupRemovalMode::DryRun && mode != StartupRemovalMode::Apply))
         return StartupChangeResult::ReadOnly;
     if (entry.source == StartupSource::Run) {
         for (const auto &location : m_registry) {
-            if (!managedRun(location) || registryLabel(location) != entry.location)
+            const bool systemEntry = location.scope == Scope::Machine;
+            if (location.source != StartupSource::Run ||
+                registryLabel(location) != entry.location ||
+                systemEntry != entry.requiresElevation || (systemEntry && !m_allowSystemElevation))
                 continue;
+            if (systemEntry && mode == StartupRemovalMode::Apply)
+                return launchSystemStartupHelper(systemRunSource(location.view), entry,
+                                                 systemstartup::Action::Remove);
+
             RegistryKey key;
-            const auto open = openKey(location.scope, location.key, location.view, key,
-                                      KEY_QUERY_VALUE | KEY_SET_VALUE);
+            const REGSAM access =
+                KEY_QUERY_VALUE | (mode == StartupRemovalMode::Apply ? KEY_SET_VALUE : 0);
+            const auto open = openKey(location.scope, location.key, location.view, key, access);
             if (open != ERROR_SUCCESS)
                 return changeError(open);
             const auto verified = verifyRegistryValue(key.get(), entry);
@@ -951,11 +987,18 @@ StartupChangeResult WindowsStartupManager::remove(const StartupEntry &entry,
     } else if (entry.source == StartupSource::Folder && validFileName(entry.name) &&
                isShortcut(entry.name)) {
         for (const auto &location : m_folders) {
-            if (location.scope != Scope::User)
+            const bool systemEntry = location.scope == Scope::Machine;
+            if (systemEntry != entry.requiresElevation || (systemEntry && !m_allowSystemElevation))
                 continue;
             const QString folder = matchingFolder(location, entry);
-            if (!folder.isEmpty())
+            if (folder.isEmpty())
+                continue;
+            if (!systemEntry)
                 return removeShortcut(folder, entry, mode);
+            if (mode == StartupRemovalMode::DryRun)
+                return verifyFolderEntry(folder, entry);
+            return launchSystemStartupHelper(systemstartup::Source::CommonFolder, entry,
+                                             systemstartup::Action::Remove);
         }
     }
     return StartupChangeResult::ReadOnly;

@@ -73,13 +73,14 @@ public:
             task.account = QStringLiteral("EXAMPLE\\operator");
             snapshot.entries.append(task);
         }
-        if (includeSystemEntry) {
+        if (includeSystemEntry && !systemRemoved) {
             StartupEntry system;
             system.name = QStringLiteral("System Example");
             system.command = QStringLiteral("example.exe");
             system.location = QStringLiteral("HKLM\\Run");
             system.status = systemStatus.load();
             system.canToggle = true;
+            system.canRemove = true;
             system.requiresElevation = true;
             snapshot.entries.append(system);
         }
@@ -116,6 +117,14 @@ public:
 
     StartupChangeResult remove(const StartupEntry &entry, StartupRemovalMode mode) const override
     {
+        if (entry.requiresElevation && entry.name == QStringLiteral("System Example")) {
+            if (mode == StartupRemovalMode::DryRun) {
+                ++systemRemovalPreviews;
+                return StartupChangeResult::Planned;
+            }
+            systemRemoved = true;
+            return StartupChangeResult::Applied;
+        }
         if (entry.name != QStringLiteral("Alpha"))
             return StartupChangeResult::ReadOnly;
         if (mode == StartupRemovalMode::DryRun) {
@@ -129,6 +138,8 @@ public:
     bool includeTask = false;
     bool includeSystemEntry = false;
     mutable std::atomic_int systemCalls = 0;
+    mutable std::atomic_int systemRemovalPreviews = 0;
+    mutable std::atomic_bool systemRemoved = false;
     mutable std::atomic<StartupStatus> systemStatus = StartupStatus::Disabled;
     std::atomic<StartupChangeResult> systemResult = StartupChangeResult::Applied;
     mutable std::atomic_int previews = 0;
@@ -254,6 +265,7 @@ private slots:
     void displaysAndFiltersEntries();
     void displaysScheduledTasksAsReadOnly();
     void elevatesOnlyOneConfirmedSystemEntry();
+    void removesSystemEntryOnlyAfterSingleEntryPreviewAndConfirmation();
     void cancelsRefreshWithoutClearingList();
     void togglesOnlyTheSelectedEditableEntry();
     void reportsStaleEntriesWithoutChangingTheirDisplayedStatus();
@@ -345,7 +357,7 @@ void StartupDialogTest::elevatesOnlyOneConfirmedSystemEntry()
     QCOMPARE(model->rowCount(), 1);
     table->selectRow(0);
     QVERIFY(enable->isEnabled());
-    QVERIFY(!remove->isEnabled());
+    QVERIFY(remove->isEnabled());
 
     bool sawExpectedConfirmation = false;
     const auto answer = [&](QMessageBox::StandardButton choice) {
@@ -377,6 +389,58 @@ void StartupDialogTest::elevatesOnlyOneConfirmedSystemEntry()
     answer(QMessageBox::Yes);
     QTRY_COMPARE(model->index(0, 2).data().toString(), QStringLiteral("Включено"));
     QCOMPARE(manager->systemCalls.load(), 2);
+}
+
+void StartupDialogTest::removesSystemEntryOnlyAfterSingleEntryPreviewAndConfirmation()
+{
+    auto manager = std::make_shared<FakeStartupManager>();
+    manager->includeSystemEntry = true;
+    StartupDialog dialog(manager);
+    auto *table = dialog.findChild<QTableView *>(QStringLiteral("startupTable"));
+    auto *search = dialog.findChild<QLineEdit *>(QStringLiteral("startupSearch"));
+    auto *remove = dialog.findChild<QPushButton *>(QStringLiteral("startupRemove"));
+    QVERIFY(table && search && remove);
+    const auto *model = table->model();
+    QTRY_COMPARE(model->rowCount(), 3);
+    const auto confirmation = [&dialog] {
+        return dialog.findChild<QMessageBox *>(QStringLiteral("startupConfirmRemove"));
+    };
+
+    table->selectAll();
+    remove->click();
+    QTRY_VERIFY(confirmation());
+    QCOMPARE(manager->previews.load(), 1);
+    QCOMPARE(manager->systemRemovalPreviews.load(), 0);
+    QVERIFY(!manager->systemRemoved.load());
+    confirmation()->button(QMessageBox::Cancel)->click();
+    QTRY_VERIFY(!confirmation());
+
+    search->setText(QStringLiteral("System Example"));
+    QCOMPARE(model->rowCount(), 1);
+    table->selectRow(0);
+    QVERIFY(remove->isEnabled());
+    remove->click();
+    QTRY_VERIFY(confirmation());
+    QCOMPARE(manager->systemRemovalPreviews.load(), 1);
+    QVERIFY(!manager->systemRemoved.load());
+    QVERIFY(confirmation()->text().contains(QStringLiteral("HKLM\\Run")));
+    QVERIFY(
+        confirmation()->text().contains(QStringLiteral("Windows запросит права администратора")));
+    QVERIFY(confirmation()->text().contains(QStringLiteral("Запись не будет помещена в карантин")));
+    QVERIFY(confirmation()->defaultButton() == confirmation()->button(QMessageBox::Cancel));
+    confirmation()->button(QMessageBox::Cancel)->click();
+    QTRY_VERIFY(!confirmation());
+    QVERIFY(!manager->systemRemoved.load());
+
+    remove->click();
+    QTRY_VERIFY(confirmation());
+    QCOMPARE(manager->systemRemovalPreviews.load(), 2);
+    auto *submit = confirmation()->findChild<QPushButton *>(QStringLiteral("startupConfirmSubmit"));
+    QVERIFY(submit);
+    submit->click();
+    QTRY_COMPARE(model->rowCount(), 0);
+    QVERIFY(manager->systemRemoved.load());
+    QVERIFY(!manager->removed.load());
 }
 
 void StartupDialogTest::cancelsRefreshWithoutClearingList()

@@ -56,6 +56,30 @@ std::wstring_view sourceToken(Source source)
     return {};
 }
 
+std::wstring_view actionToken(Action action)
+{
+    switch (action) {
+    case Action::Enable:
+        return L"enable";
+    case Action::Disable:
+        return L"disable";
+    case Action::Remove:
+        return L"remove";
+    }
+    return {};
+}
+
+bool isShortcut(std::wstring_view name)
+{
+    constexpr int suffixSize = 4;
+    if (name.size() <= suffixSize)
+        return false;
+    const auto suffix = name.substr(name.size() - suffixSize);
+    return CompareStringOrdinal(suffix.data(), suffixSize, L".lnk", suffixSize, TRUE) ==
+               CSTR_EQUAL ||
+           CompareStringOrdinal(suffix.data(), suffixSize, L".url", suffixSize, TRUE) == CSTR_EQUAL;
+}
+
 bool reservedDeviceName(std::wstring_view name)
 {
     name = name.substr(0, name.find(L'.'));
@@ -97,9 +121,17 @@ bool validName(Source source, std::wstring_view name)
            !reservedDeviceName(name);
 }
 
+bool validRequest(const Request &request)
+{
+    return validName(request.source, request.name) && validRevision(request.revision) &&
+           !actionToken(request.action).empty() &&
+           (request.action != Action::Remove || request.source != Source::CommonFolder ||
+            isShortcut(request.name));
+}
+
 std::wstring encodeArguments(const Request &request)
 {
-    if (!validName(request.source, request.name) || !validRevision(request.revision))
+    if (!validRequest(request))
         return {};
     // В аргументах только ASCII: имя не может добавить ключ командной строки или путь.
     std::wstring arguments(sourceToken(request.source));
@@ -108,7 +140,8 @@ std::wstring encodeArguments(const Request &request)
                      request.name.size() * sizeof(wchar_t));
     arguments += L' ';
     arguments += request.revision;
-    arguments += request.enabled ? L" enable" : L" disable";
+    arguments += L' ';
+    arguments += actionToken(request.action);
     return arguments;
 }
 
@@ -125,10 +158,19 @@ std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_vi
     else
         return std::nullopt;
 
+    Action operation;
+    if (action == actionToken(Action::Enable))
+        operation = Action::Enable;
+    else if (action == actionToken(Action::Disable))
+        operation = Action::Disable;
+    else if (action == actionToken(Action::Remove))
+        operation = Action::Remove;
+    else
+        return std::nullopt;
+
     constexpr std::size_t charsPerUnit = 2 * sizeof(wchar_t);
-    if (!validRevision(revision) || (action != L"enable" && action != L"disable") ||
-        encodedName.empty() || encodedName.size() > maxNameLength * charsPerUnit ||
-        encodedName.size() % charsPerUnit != 0)
+    if (!validRevision(revision) || encodedName.empty() ||
+        encodedName.size() > maxNameLength * charsPerUnit || encodedName.size() % charsPerUnit != 0)
         return std::nullopt;
     std::wstring name(encodedName.size() / charsPerUnit, L'\0');
     auto *bytes = reinterpret_cast<unsigned char *>(name.data());
@@ -139,9 +181,10 @@ std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_vi
             return std::nullopt;
         bytes[i / 2] = static_cast<unsigned char>((hi << 4) | lo);
     }
-    if (!validName(kind, name))
+    Request request{kind, std::move(name), std::wstring(revision), operation};
+    if (!validRequest(request))
         return std::nullopt;
-    return Request{kind, std::move(name), std::wstring(revision), action == L"enable"};
+    return request;
 }
 
 std::wstring registryRevision(std::uint32_t type, const void *value, std::uint32_t size)

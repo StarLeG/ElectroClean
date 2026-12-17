@@ -1413,6 +1413,14 @@ A dry run changes nothing.</translation>
 <context>
     <name>electroclean::StartupDialog</name>
     <message>
+        <source>
+
+Для удаления этой системной записи Windows запросит права администратора. Запись не будет помещена в карантин.</source>
+        <translation>
+
+Windows will request administrator access to remove this system-wide entry. The entry will not be quarantined.</translation>
+    </message>
+    <message>
         <source>Права администратора</source>
         <translation>Administrator access</translation>
     </message>
@@ -1429,8 +1437,8 @@ Location: %3
 Only this operation needs administrator access.</translation>
     </message>
     <message>
-        <source>Пропущено: системные записи переключаются только по одной.</source>
-        <translation>Skipped: system-wide entries can only be enabled or disabled one at a time.</translation>
+        <source>Пропущено: системные записи изменяются только по одной.</source>
+        <translation>Skipped: system-wide entries can only be changed one at a time.</translation>
     </message>
     <message>
         <source>Запрос повышения прав отменён. Запись не изменена.</source>
@@ -1531,8 +1539,8 @@ Location: %3</translation>
         <translation>Disable</translation>
     </message>
     <message>
-        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи переключаются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</source>
-        <translation>Use Ctrl or Shift to select multiple entries. System-wide entries are enabled or disabled one at a time with a UAC prompt. RunOnce and scheduled tasks are read-only.</translation>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи изменяются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</source>
+        <translation>Use Ctrl or Shift to select multiple entries. System-wide entries are changed one at a time with a UAC prompt. RunOnce and scheduled tasks are read-only.</translation>
     </message>
     <message>
         <source>Изменение состояния автозагрузки…</source>

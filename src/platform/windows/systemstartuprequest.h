@@ -19,6 +19,12 @@ enum class Source
     Run32,
     CommonFolder
 };
+enum class Action
+{
+    Enable,
+    Disable,
+    Remove
+};
 enum class Result : unsigned long
 {
     Applied = 0,
@@ -36,10 +42,11 @@ struct Request
     Source source;
     std::wstring name;
     std::wstring revision;
-    bool enabled;
+    Action action;
 };
 
 bool validName(Source source, std::wstring_view name);
+bool validRequest(const Request &request);
 std::wstring encodeArguments(const Request &request);
 std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_view encodedName,
                                        std::wstring_view revision, std::wstring_view action);

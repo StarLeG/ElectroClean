@@ -27,7 +27,9 @@ if(WIN32)
         windows/windowsscheduledstartup.h
         windows/windowsscheduledstartup.cpp
         windows/systemstartuprequest.h
-        windows/systemstartuprequest.cpp)
+        windows/systemstartuprequest.cpp
+        windows/systemstartupoperations.h
+        windows/systemstartupoperations.cpp)
 elseif(UNIX)
     list(APPEND ELECTROCLEAN_PLATFORM_SOURCES linux/linuxbackend.h linux/linuxbackend.cpp
          linux/processmanager.h linux/processmanager.cpp)
@@ -53,6 +55,7 @@ if(WIN32)
     # Помощник запускается через UAC и не загружает Qt, плагины или пользовательские настройки.
     add_executable(electroclean-startup-helper WIN32 windows/systemstartuphelper.cpp)
     target_sources(electroclean-startup-helper PRIVATE windows/systemstartuprequest.cpp)
+    target_sources(electroclean-startup-helper PRIVATE windows/systemstartupoperations.cpp)
     set_target_properties(electroclean-startup-helper PROPERTIES AUTOMOC OFF AUTOUIC OFF)
     target_link_libraries(electroclean-startup-helper PRIVATE advapi32 bcrypt ole32 shell32 uuid)
     if(MSVC)
