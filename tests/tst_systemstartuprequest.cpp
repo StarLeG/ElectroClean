@@ -63,8 +63,8 @@ struct CurrentDirectoryGuard
     explicit CurrentDirectoryGuard(const std::wstring &path)
     {
         original.resize(GetCurrentDirectoryW(0, nullptr));
-        if (original.empty() || !GetCurrentDirectoryW(static_cast<DWORD>(original.size()),
-                                                      original.data()) ||
+        if (original.empty() ||
+            !GetCurrentDirectoryW(static_cast<DWORD>(original.size()), original.data()) ||
             !SetCurrentDirectoryW(path.c_str()))
             original.clear();
     }
@@ -233,26 +233,26 @@ void SystemStartupRequestTest::checksVolumeRootInsteadOfCurrentDirectory()
     // без завершающего разделителя попадает сюда, а не в корень.
     CurrentDirectoryGuard currentDirectory(temporaryDirectory);
     QVERIFY(!currentDirectory.original.empty());
-    ObjectHandle decoy(CreateFileW(drive.substr(0, 2).c_str(), FILE_READ_ATTRIBUTES,
-                                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                                    OPEN_EXISTING,
-                                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
-                                    nullptr));
+    ObjectHandle decoy(
+        CreateFileW(drive.substr(0, 2).c_str(), FILE_READ_ATTRIBUTES,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
     QVERIFY(decoy && decoy.get() != INVALID_HANDLE_VALUE);
     std::wstring opened(32768, L'\0');
     const DWORD openedLength = GetFinalPathNameByHandleW(
         decoy.get(), opened.data(), static_cast<DWORD>(opened.size()), FILE_NAME_NORMALIZED);
     std::wstring expectedTemporary(32768, L'\0');
     const DWORD expectedLength = GetLongPathNameW(temporaryDirectory, expectedTemporary.data(),
-                                                   static_cast<DWORD>(expectedTemporary.size()));
+                                                  static_cast<DWORD>(expectedTemporary.size()));
     QVERIFY(openedLength > 0 && openedLength < opened.size());
     QVERIFY(expectedLength > 1 && expectedLength < expectedTemporary.size());
     const DWORD rootLength =
         expectedTemporary[expectedLength - 1] == L'\\' ? expectedLength - 1 : expectedLength;
     const std::wstring expectedRoot =
         std::wstring(L"\\\\?\\") + expectedTemporary.substr(0, rootLength);
-    QVERIFY(CompareStringOrdinal(opened.data(), static_cast<int>(openedLength), expectedRoot.c_str(),
-                                 static_cast<int>(expectedRoot.size()), TRUE) == CSTR_EQUAL);
+    QVERIFY(CompareStringOrdinal(opened.data(), static_cast<int>(openedLength),
+                                 expectedRoot.c_str(), static_cast<int>(expectedRoot.size()),
+                                 TRUE) == CSTR_EQUAL);
 
     const TestRegistryTree tree;
     HKEY raw = nullptr;
@@ -260,7 +260,8 @@ void SystemStartupRequestTest::checksVolumeRootInsteadOfCurrentDirectory()
                              KEY_READ | KEY_WRITE, nullptr, &raw, nullptr),
              ERROR_SUCCESS);
     const RegistryKey root(raw, &RegCloseKey);
-    startup::Request request{startup::Source::Run64, L"Sandbox entry", shortcutRevision(QString::fromStdWString(executable)),
+    startup::Request request{startup::Source::Run64, L"Sandbox entry",
+                             shortcutRevision(QString::fromStdWString(executable)),
                              startup::Action::Add, executable};
     QVERIFY(request.revision.size() == 64);
 
@@ -273,8 +274,9 @@ void SystemStartupRequestTest::checksVolumeRootInsteadOfCurrentDirectory()
     const RegistryKey run(raw, &RegCloseKey);
     wchar_t stored[MAX_PATH]{};
     DWORD size = sizeof(stored);
-    QCOMPARE(RegGetValueW(run.get(), nullptr, L"Sandbox entry", RRF_RT_REG_SZ, nullptr, stored, &size),
-             ERROR_SUCCESS);
+    QCOMPARE(
+        RegGetValueW(run.get(), nullptr, L"Sandbox entry", RRF_RT_REG_SZ, nullptr, stored, &size),
+        ERROR_SUCCESS);
     QCOMPARE(QString::fromWCharArray(stored),
              QStringLiteral("\"%1\"").arg(QString::fromStdWString(executable)));
 }

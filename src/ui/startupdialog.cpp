@@ -557,7 +557,8 @@ void StartupDialog::finishChanging()
             m_addDraft = {};
             endChange(tr("Запись добавлена в автозагрузку."), {}, true);
         } else if (item.outcome == StartupChangeResult::Unknown) {
-            endChange(tr("Результат пока неизвестен. Список обновлён для проверки фактического состояния."),
+            endChange(tr("Результат пока неизвестен. Список обновлён для проверки фактического "
+                         "состояния."),
                       {}, true);
         } else if (item.outcome == StartupChangeResult::Changed) {
             endChange(tr(

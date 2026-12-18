@@ -80,10 +80,11 @@ Result lockTrustedExecutable(const Request &request, const std::vector<std::wstr
         const std::wstring part = driveRoot ? path.substr(0, 3) : path.substr(0, next);
         const DWORD flags =
             FILE_FLAG_OPEN_REPARSE_POINT | (isDirectory ? FILE_FLAG_BACKUP_SEMANTICS : 0);
-        const DWORD access = FILE_READ_ATTRIBUTES | READ_CONTROL | (isDirectory ? 0 : FILE_READ_DATA);
+        const DWORD access =
+            FILE_READ_ATTRIBUTES | READ_CONTROL | (isDirectory ? 0 : FILE_READ_DATA);
         const DWORD share = FILE_SHARE_READ | (isDirectory ? FILE_SHARE_WRITE : 0);
-        ObjectHandle file(CreateFileW(part.c_str(), access, share, nullptr, OPEN_EXISTING, flags,
-                                      nullptr));
+        ObjectHandle file(
+            CreateFileW(part.c_str(), access, share, nullptr, OPEN_EXISTING, flags, nullptr));
         if (file.get() == INVALID_HANDLE_VALUE) {
             const DWORD error = GetLastError();
             return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND
