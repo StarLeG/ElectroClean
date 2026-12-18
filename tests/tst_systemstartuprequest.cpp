@@ -2,6 +2,7 @@
 
 #include "systemstartupadd.h"
 
+#include <algorithm>
 #include <memory>
 #include <type_traits>
 
@@ -107,6 +108,7 @@ private slots:
     void rejectsUntrustedOwnershipAndWriteAccess();
     void checksVolumeRootInsteadOfCurrentDirectory();
     void addsOnlyOneValueInTestHiveWithoutOverwriting();
+    void preservesStartupApprovalWhenAddingSystemRun();
     void revisionIncludesRegistryTypeAndContent();
     void removesOnlyUnchangedSystemRunValueInTestHive();
     void removesOnlyUnchangedShortcutInTestFolder();
@@ -318,6 +320,49 @@ void SystemStartupRequestTest::addsOnlyOneValueInTestHiveWithoutOverwriting()
                               &count, nullptr, nullptr, nullptr, nullptr),
              ERROR_SUCCESS);
     QCOMPARE(count, DWORD(1));
+}
+
+void SystemStartupRequestTest::preservesStartupApprovalWhenAddingSystemRun()
+{
+    const TestRegistryTree tree;
+    HKEY raw = nullptr;
+    QCOMPARE(RegCreateKeyExW(HKEY_CURRENT_USER, tree.path.toStdWString().c_str(), 0, nullptr, 0,
+                             KEY_READ | KEY_WRITE, nullptr, &raw, nullptr),
+             ERROR_SUCCESS);
+    const RegistryKey root(raw, &RegCloseKey);
+    raw = nullptr;
+    QCOMPARE(RegCreateKeyExW(
+                 root.get(),
+                 L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run", 0,
+                 nullptr, 0, KEY_SET_VALUE | KEY_QUERY_VALUE | KEY_WOW64_64KEY, nullptr, &raw,
+                 nullptr),
+             ERROR_SUCCESS);
+    const RegistryKey approval(raw, &RegCloseKey);
+    const BYTE status[] = {3, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8};
+    QCOMPARE(RegSetValueExW(approval.get(), L"Preserved", 0, REG_BINARY, status, sizeof(status)),
+             ERROR_SUCCESS);
+
+    startup::Request outside{startup::Source::Run64, L"Outside", std::wstring(64, L'a'),
+                             startup::Action::Add, L"C:\\Users\\Public\\Example.exe"};
+    QCOMPARE(startup::addTrustedRunValue(outside, root.get(), {L"C:\\Program Files"}),
+             startup::Result::UnsafeExecutable);
+    startup::Request missing{startup::Source::Run64, L"Missing", std::wstring(64, L'a'),
+                             startup::Action::Add, L"C:\\Program Files\\Missing\\App.exe"};
+    QCOMPARE(startup::addTrustedRunValue(missing, root.get(), {L"C:\\Program Files"}),
+             startup::Result::Changed);
+
+    const startup::Request request{startup::Source::Run64, L"Preserved", std::wstring(64, L'a'),
+                                   startup::Action::Add,
+                                   L"C:\\Program Files\\Example\\Desk App.exe"};
+    QCOMPARE(startup::addVerifiedRunValue(request, root.get()), startup::Result::Applied);
+    BYTE stored[sizeof(status)]{};
+    DWORD size = sizeof(stored);
+    DWORD type = 0;
+    QCOMPARE(RegQueryValueExW(approval.get(), L"Preserved", nullptr, &type, stored, &size),
+             ERROR_SUCCESS);
+    QCOMPARE(type, DWORD(REG_BINARY));
+    QCOMPARE(size, DWORD(sizeof(status)));
+    QVERIFY(std::equal(std::begin(stored), std::end(stored), std::begin(status)));
 }
 
 void SystemStartupRequestTest::revisionIncludesRegistryTypeAndContent()
