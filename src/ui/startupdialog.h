@@ -30,7 +30,7 @@ public:
     ~StartupDialog() override;
     void reject() override;
 
-private:
+protected:
     enum class Operation
     {
         Idle,
@@ -45,6 +45,7 @@ private:
         None,
         Unsupported,
         AlreadySet,
+        SystemNeedsSingleSelection,
         Stopped
     };
     struct ItemResult
@@ -65,7 +66,9 @@ private:
     void updateActions();
     QList<int> selectedSourceRows() const;
     void changeEnabled(bool enabled);
+    bool confirmSystemChange(const StartupEntry &entry, bool enabled);
     void showAddForm();
+    bool confirmSystemAdd(const NewStartupEntry &entry);
     void previewRemoval();
     void confirmRemoval(const ChangeReport &report);
     void startChange(Operation operation, const QString &message, bool stoppable);
@@ -74,7 +77,8 @@ private:
     void endChange(const QString &message, const QString &details = {}, bool reloadList = false);
     void applyResults(const ChangeReport &report);
     void showReportDetails();
-    static SkipReason skipReason(const StartupEntry &entry, Operation operation);
+    static SkipReason skipReason(const StartupEntry &entry, Operation operation,
+                                 bool singleSelection);
     QString countResults(const ChangeReport &report, StartupChangeResult success) const;
     QString reportDetails(const ChangeReport &report) const;
     QString resultText(const ItemResult &item) const;
@@ -85,6 +89,7 @@ private:
     std::shared_ptr<const IStartupManager> m_manager;
     QFutureWatcher<StartupSnapshot> m_watcher;
     QFutureWatcher<ChangeReport> m_changeWatcher;
+    Operation m_operation = Operation::Idle;
     std::shared_ptr<std::atomic_bool> m_stopBatch;
     QList<ItemResult> m_previewExcluded;
     QString m_reportDetails;
@@ -105,7 +110,6 @@ private:
     QPushButton *m_remove = nullptr;
     QPushButton *m_close = nullptr;
     QPushButton *m_details = nullptr;
-    Operation m_operation = Operation::Idle;
     bool m_loadCancelled = false;
 };
 

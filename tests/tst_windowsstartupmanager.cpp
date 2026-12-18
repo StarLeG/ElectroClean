@@ -61,6 +61,7 @@ private slots:
     void refusesStaleAndReadOnlyEntries();
     void addsAndRemovesOnlyTheSelectedRunValue();
     void addsShortcutAndDeletesOnlyUnchangedShortcuts();
+    void rejectsUnsafeSystemStartupEntriesBeforeElevation();
 
 private:
     QString m_root;
@@ -432,6 +433,30 @@ void WindowsStartupManagerTest::addsShortcutAndDeletesOnlyUnchangedShortcuts()
              StartupChangeResult::Applied);
     QVERIFY(!shortcut.exists());
     QVERIFY(QFile::exists(target));
+}
+
+void WindowsStartupManagerTest::rejectsUnsafeSystemStartupEntriesBeforeElevation()
+{
+    WindowsStartupManager manager;
+    NewStartupEntry invalid{QString{}, QString{}, QString{}, StartupSource::Run, true};
+    QCOMPARE(manager.add(invalid), StartupChangeResult::InvalidInput);
+    invalid.name = QStringLiteral("System");
+    invalid.arguments = QStringLiteral("--argument");
+    invalid.executable = QStringLiteral("C:/Program Files/Example/App.exe");
+    QCOMPARE(manager.add(invalid), StartupChangeResult::InvalidInput);
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString outside = QDir(directory.path()).filePath(QStringLiteral("App.exe"));
+    QVERIFY(createFile(outside));
+    NewStartupEntry entry{QStringLiteral("System"), outside, QString{}, StartupSource::Run, true};
+    QCOMPARE(manager.add(entry), StartupChangeResult::UnsafeExecutable);
+    entry.executable =
+        QStringLiteral("C:/Program Files/") + QString(260, u'A') + QStringLiteral(".exe");
+    QCOMPARE(manager.add(entry), StartupChangeResult::UnsafeExecutable);
+    entry.source = StartupSource::Folder;
+    entry.executable = outside;
+    QCOMPARE(manager.add(entry), StartupChangeResult::InvalidInput);
 }
 
 QTEST_GUILESS_MAIN(WindowsStartupManagerTest)

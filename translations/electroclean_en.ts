@@ -1413,6 +1413,74 @@ A dry run changes nothing.</translation>
 <context>
     <name>electroclean::StartupDialog</name>
     <message>
+        <source>Реестр (Run для всех пользователей)</source>
+        <translation>Registry (Run for all users)</translation>
+    </message>
+    <message>
+        <source>Для всех пользователей: выберите .exe из Program Files. Аргументы недоступны; Windows запросит права администратора.</source>
+        <translation>For all users: choose an .exe from Program Files. Arguments are not supported; Windows will request administrator access.</translation>
+    </message>
+    <message>
+        <source>Добавить системную запись «%1»?
+
+Программа: %2
+
+Запись создаётся для всех пользователей компьютера. Windows запросит права администратора только для добавления записи.</source>
+        <translation>Add the system-wide entry “%1”?
+
+Program: %2
+
+The entry is created for all users of this computer. Windows will request administrator access only for this operation.</translation>
+    </message>
+    <message>
+        <source>Данные для добавления изменились. Проверьте выбранный файл и повторите попытку.</source>
+        <translation>The data changed before the entry could be added. Check the selected file and try again.</translation>
+    </message>
+    <message>
+        <source>Для системной автозагрузки нужен локальный .exe из Program Files, недоступный для записи обычным пользователям.</source>
+        <translation>System-wide startup requires a local .exe in Program Files that standard users cannot modify.</translation>
+    </message>
+    <message>
+        <source>
+
+Для удаления этой системной записи Windows запросит права администратора. Запись не будет помещена в карантин.</source>
+        <translation>
+
+Windows will request administrator access to remove this system-wide entry. The entry will not be quarantined.</translation>
+    </message>
+    <message>
+        <source>Права администратора</source>
+        <translation>Administrator access</translation>
+    </message>
+    <message>
+        <source>%1 системную запись «%2»?
+
+Расположение: %3
+
+Права администратора нужны только для этой операции.</source>
+        <translation>%1 the system-wide entry “%2”?
+
+Location: %3
+
+Only this operation needs administrator access.</translation>
+    </message>
+    <message>
+        <source>Пропущено: системные записи изменяются только по одной.</source>
+        <translation>Skipped: system-wide entries can only be changed one at a time.</translation>
+    </message>
+    <message>
+        <source>Запрос повышения прав отменён. Запись не изменена.</source>
+        <translation>The administrator prompt was cancelled. The entry was not changed.</translation>
+    </message>
+    <message>
+        <source>Планировщик заданий</source>
+        <translation>Task Scheduler</translation>
+    </message>
+    <message>
+        <source>Учётная запись</source>
+        <translation>Account</translation>
+    </message>
+    <message>
         <source>Подробности…</source>
         <translation>Details…</translation>
     </message>
@@ -1499,8 +1567,8 @@ Location: %3</translation>
         <translation>Disable</translation>
     </message>
     <message>
-        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</source>
-        <translation>Use Ctrl or Shift to select multiple entries. System-wide and RunOnce entries are read-only.</translation>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи изменяются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</source>
+        <translation>Use Ctrl or Shift to select multiple entries. System-wide entries are changed one at a time with a UAC prompt. RunOnce and scheduled tasks are read-only.</translation>
     </message>
     <message>
         <source>Изменение состояния автозагрузки…</source>
@@ -1639,8 +1707,8 @@ The program itself will not be removed.</translation>
         <translation>Startup</translation>
     </message>
     <message>
-        <source>Поиск по имени, команде или расположению</source>
-        <translation>Search by name, command, or location</translation>
+        <source>Поиск по имени, команде, расположению или учётной записи</source>
+        <translation>Search by name, command, location, or account</translation>
     </message>
     <message>
         <source>Имя</source>
@@ -1729,6 +1797,13 @@ The program itself will not be removed.</translation>
     <message>
         <source>Не проверена</source>
         <translation>Not checked</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsStartupManager</name>
+    <message>
+        <source>Планировщик заданий</source>
+        <translation>Task Scheduler</translation>
     </message>
 </context>
 </TS>

@@ -128,6 +128,15 @@ if(WIN32)
     target_link_libraries(tst_windowsstartupmanager PRIVATE ElectroClean::platform Qt6::Test)
     add_test(NAME windowsstartupmanager COMMAND tst_windowsstartupmanager)
 
+    qt_add_executable(tst_windowsscheduledstartup tst_windowsscheduledstartup.cpp)
+    target_link_libraries(tst_windowsscheduledstartup PRIVATE ElectroClean::platform Qt6::Test)
+    add_test(NAME windowsscheduledstartup COMMAND tst_windowsscheduledstartup)
+
+    qt_add_executable(tst_systemstartuprequest tst_systemstartuprequest.cpp)
+    target_link_libraries(tst_systemstartuprequest PRIVATE ElectroClean::platform Qt6::Test)
+    add_dependencies(tst_systemstartuprequest electroclean-startup-helper)
+    add_test(NAME systemstartuprequest COMMAND tst_systemstartuprequest)
+
     qt_add_executable(tst_leftoverscanner tst_leftoverscanner.cpp)
     target_link_libraries(tst_leftoverscanner PRIVATE ElectroClean::platform Qt6::Test)
     add_test(NAME leftoverscanner COMMAND tst_leftoverscanner)

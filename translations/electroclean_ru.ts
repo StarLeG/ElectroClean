@@ -1413,6 +1413,74 @@
 <context>
     <name>electroclean::StartupDialog</name>
     <message>
+        <source>Реестр (Run для всех пользователей)</source>
+        <translation>Реестр (Run для всех пользователей)</translation>
+    </message>
+    <message>
+        <source>Для всех пользователей: выберите .exe из Program Files. Аргументы недоступны; Windows запросит права администратора.</source>
+        <translation>Для всех пользователей: выберите .exe из Program Files. Аргументы недоступны; Windows запросит права администратора.</translation>
+    </message>
+    <message>
+        <source>Добавить системную запись «%1»?
+
+Программа: %2
+
+Запись создаётся для всех пользователей компьютера. Windows запросит права администратора только для добавления записи.</source>
+        <translation>Добавить системную запись «%1»?
+
+Программа: %2
+
+Запись создаётся для всех пользователей компьютера. Windows запросит права администратора только для добавления записи.</translation>
+    </message>
+    <message>
+        <source>Данные для добавления изменились. Проверьте выбранный файл и повторите попытку.</source>
+        <translation>Данные для добавления изменились. Проверьте выбранный файл и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Для системной автозагрузки нужен локальный .exe из Program Files, недоступный для записи обычным пользователям.</source>
+        <translation>Для системной автозагрузки нужен локальный .exe из Program Files, недоступный для записи обычным пользователям.</translation>
+    </message>
+    <message>
+        <source>
+
+Для удаления этой системной записи Windows запросит права администратора. Запись не будет помещена в карантин.</source>
+        <translation>
+
+Для удаления этой системной записи Windows запросит права администратора. Запись не будет помещена в карантин.</translation>
+    </message>
+    <message>
+        <source>Права администратора</source>
+        <translation>Права администратора</translation>
+    </message>
+    <message>
+        <source>%1 системную запись «%2»?
+
+Расположение: %3
+
+Права администратора нужны только для этой операции.</source>
+        <translation>%1 системную запись «%2»?
+
+Расположение: %3
+
+Права администратора нужны только для этой операции.</translation>
+    </message>
+    <message>
+        <source>Пропущено: системные записи изменяются только по одной.</source>
+        <translation>Пропущено: системные записи изменяются только по одной.</translation>
+    </message>
+    <message>
+        <source>Запрос повышения прав отменён. Запись не изменена.</source>
+        <translation>Запрос повышения прав отменён. Запись не изменена.</translation>
+    </message>
+    <message>
+        <source>Планировщик заданий</source>
+        <translation>Планировщик заданий</translation>
+    </message>
+    <message>
+        <source>Учётная запись</source>
+        <translation>Учётная запись</translation>
+    </message>
+    <message>
         <source>Подробности…</source>
         <translation>Подробности…</translation>
     </message>
@@ -1499,8 +1567,8 @@
         <translation>Отключить</translation>
     </message>
     <message>
-        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</source>
-        <translation>Выделяйте несколько записей с Ctrl или Shift. Системные записи и RunOnce доступны только для просмотра.</translation>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи изменяются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</source>
+        <translation>Выделяйте несколько записей с Ctrl или Shift. Системные записи изменяются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</translation>
     </message>
     <message>
         <source>Изменение состояния автозагрузки…</source>
@@ -1639,8 +1707,8 @@
         <translation>Автозагрузка</translation>
     </message>
     <message>
-        <source>Поиск по имени, команде или расположению</source>
-        <translation>Поиск по имени, команде или расположению</translation>
+        <source>Поиск по имени, команде, расположению или учётной записи</source>
+        <translation>Поиск по имени, команде, расположению или учётной записи</translation>
     </message>
     <message>
         <source>Имя</source>
@@ -1729,6 +1797,13 @@
     <message>
         <source>Не проверена</source>
         <translation>Не проверена</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsStartupManager</name>
+    <message>
+        <source>Планировщик заданий</source>
+        <translation>Планировщик заданий</translation>
     </message>
 </context>
 </TS>
