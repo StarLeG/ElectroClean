@@ -695,8 +695,19 @@ void StartupDialogTest::refreshesWhenSystemAdditionResultIsUnknown()
 void StartupDialogTest::translatesStartupDialog()
 {
     QTranslator translator;
-    QVERIFY(translator.load(QCoreApplication::applicationDirPath() +
-                            QStringLiteral("/electroclean_en.qm")));
+    const QStringList candidates = {
+        QCoreApplication::applicationDirPath() + QStringLiteral("/electroclean_en.qm"),
+        QCoreApplication::applicationDirPath() + QStringLiteral("/../electroclean_en.qm"),
+        QCoreApplication::applicationDirPath() + QStringLiteral("/../../electroclean_en.qm")};
+    QString translation;
+    for (const auto &candidate : candidates) {
+        if (QFileInfo::exists(candidate)) {
+            translation = candidate;
+            break;
+        }
+    }
+    QVERIFY2(!translation.isEmpty(), qPrintable(candidates.join(u'\n')));
+    QVERIFY(translator.load(translation));
     QCoreApplication::installTranslator(&translator);
     auto manager = std::make_shared<FakeStartupManager>();
     StartupDialog dialog(manager);
