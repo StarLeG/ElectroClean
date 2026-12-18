@@ -150,6 +150,7 @@ struct NewStartupEntry
     QString executable;
     QString arguments;
     StartupSource source = StartupSource::Run;
+    bool systemWide = false;
 };
 
 enum class StartupRemovalMode
@@ -168,6 +169,8 @@ enum class StartupChangeResult
     ElevationCancelled,
     AlreadyExists,
     InvalidInput,
+    UnsafeExecutable,
+    Unknown,
     Failed
 };
 

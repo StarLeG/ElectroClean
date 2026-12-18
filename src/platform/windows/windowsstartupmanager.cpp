@@ -369,15 +369,19 @@ void readShortcut(StartupEntry &entry)
     entry.target = probeTarget(expandVariables(rawPath));
 }
 
-QString startupFolder(Scope scope)
+QString knownFolderPath(REFKNOWNFOLDERID id)
 {
     PWSTR rawPath = nullptr;
-    const auto &id = scope == Scope::User ? FOLDERID_Startup : FOLDERID_CommonStartup;
     const HRESULT status = SHGetKnownFolderPath(id, KF_FLAG_DONT_VERIFY, nullptr, &rawPath);
     const QString result =
         SUCCEEDED(status) && rawPath ? QString::fromWCharArray(rawPath) : QString{};
     CoTaskMemFree(rawPath);
     return result;
+}
+
+QString startupFolder(Scope scope)
+{
+    return knownFolderPath(scope == Scope::User ? FOLDERID_Startup : FOLDERID_CommonStartup);
 }
 
 struct FindHandle
@@ -745,13 +749,9 @@ bool isExpectedHelperImage(HANDLE file, const QString &path)
     return sha256.result().toHex() == QByteArray(systemstartup::helperSha256);
 }
 
-StartupChangeResult launchSystemStartupHelper(systemstartup::Source source,
-                                              const StartupEntry &entry,
-                                              systemstartup::Action action)
+StartupChangeResult launchSystemStartupHelper(const systemstartup::Request &request)
 {
-    const auto arguments = systemstartup::encodeArguments(
-        {source, entry.name.toStdWString(), QString::fromLatin1(entry.revision).toStdWString(),
-         action});
+    const auto arguments = systemstartup::encodeArguments(request);
     if (arguments.empty())
         return StartupChangeResult::ReadOnly;
     const QString helperPath =
@@ -787,9 +787,12 @@ StartupChangeResult launchSystemStartupHelper(systemstartup::Source source,
     }
     const FileHandle process{execution.hProcess ? execution.hProcess : INVALID_HANDLE_VALUE};
     DWORD code = 0;
-    if (process.value == INVALID_HANDLE_VALUE ||
-        WaitForSingleObject(process.value, 30000) != WAIT_OBJECT_0 ||
-        !GetExitCodeProcess(process.value, &code))
+    if (process.value == INVALID_HANDLE_VALUE)
+        return StartupChangeResult::Failed;
+    const DWORD wait = WaitForSingleObject(process.value, 30000);
+    if (wait == WAIT_TIMEOUT)
+        return StartupChangeResult::Unknown;
+    if (wait != WAIT_OBJECT_0 || !GetExitCodeProcess(process.value, &code))
         return StartupChangeResult::Failed;
     switch (static_cast<systemstartup::Result>(code)) {
     case systemstartup::Result::Applied:
@@ -800,11 +803,51 @@ StartupChangeResult launchSystemStartupHelper(systemstartup::Source source,
         return StartupChangeResult::ReadOnly;
     case systemstartup::Result::AccessDenied:
         return StartupChangeResult::AccessDenied;
+    case systemstartup::Result::AlreadyExists:
+        return StartupChangeResult::AlreadyExists;
+    case systemstartup::Result::UnsafeExecutable:
+        return StartupChangeResult::UnsafeExecutable;
     case systemstartup::Result::Failed:
     case systemstartup::Result::InvalidRequest:
         break;
     }
     return StartupChangeResult::Failed;
+}
+
+StartupChangeResult launchSystemStartupHelper(systemstartup::Source source,
+                                              const StartupEntry &entry,
+                                              systemstartup::Action action)
+{
+    return launchSystemStartupHelper({source, entry.name.toStdWString(),
+                                      QString::fromLatin1(entry.revision).toStdWString(), action});
+}
+
+StartupChangeResult addSystemRegistryEntry(const QString &name, const QString &path)
+{
+    const auto executable = path.toStdWString();
+    if (!systemstartup::validExecutablePath(executable) ||
+        probeLocalPath(path) != StartupTarget::Exists)
+        return StartupChangeResult::UnsafeExecutable;
+    const ComApartment com;
+    if (!com.available())
+        return StartupChangeResult::Failed;
+    const auto under = [&executable](REFKNOWNFOLDERID id) {
+        return systemstartup::isUnderDirectory(
+            executable, QDir::toNativeSeparators(knownFolderPath(id)).toStdWString());
+    };
+    if (!under(FOLDERID_ProgramFiles) && !under(FOLDERID_ProgramFilesX86))
+        return StartupChangeResult::UnsafeExecutable;
+
+    WIN32_FILE_ATTRIBUTE_DATA info{};
+    if (!GetFileAttributesExW(executable.c_str(), GetFileExInfoStandard, &info))
+        return changeError(static_cast<LSTATUS>(GetLastError()));
+    if ((info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0)
+        return StartupChangeResult::UnsafeExecutable;
+    const auto revision = systemstartup::fileRevision(fileStamp(info));
+    if (revision.empty())
+        return StartupChangeResult::Failed;
+    return launchSystemStartupHelper({systemstartup::Source::Run64, name.toStdWString(), revision,
+                                      systemstartup::Action::Add, executable});
 }
 
 } // namespace
@@ -928,8 +971,16 @@ StartupChangeResult WindowsStartupManager::add(const NewStartupEntry &entry) con
     const QString name = entry.name.trimmed();
     const QString path = localPath(entry.executable.trimmed());
     if (name.isEmpty() || name.size() > 128 ||
-        std::any_of(name.cbegin(), name.cend(), [](QChar c) { return c.unicode() < 32; }) ||
-        path.size() >= MAX_PATH || !path.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive) ||
+        std::any_of(name.cbegin(), name.cend(), [](QChar c) { return c.unicode() < 32; }))
+        return StartupChangeResult::InvalidInput;
+    if (entry.systemWide) {
+        if (!m_allowSystemElevation)
+            return StartupChangeResult::ReadOnly;
+        if (entry.source != StartupSource::Run || !entry.arguments.isEmpty())
+            return StartupChangeResult::InvalidInput;
+        return addSystemRegistryEntry(name, path);
+    }
+    if (path.size() >= MAX_PATH || !path.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive) ||
         path.contains(u'"') || entry.arguments.size() > 1023 ||
         entry.arguments.contains(QChar::Null) || entry.arguments.contains(u'\n') ||
         entry.arguments.contains(u'\r') || probeLocalPath(path) != StartupTarget::Exists)

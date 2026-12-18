@@ -15,6 +15,7 @@ namespace {
 
 constexpr wchar_t digits[] = L"0123456789abcdef";
 constexpr std::size_t maxNameLength = 1024;
+constexpr std::size_t maxExecutableLength = 259;
 constexpr std::size_t revisionSize = 64;
 static_assert(sizeof(wchar_t) == 2);
 
@@ -35,6 +36,24 @@ int nibble(wchar_t value)
     if (value >= L'a' && value <= L'f')
         return value - L'a' + 10;
     return -1;
+}
+
+std::optional<std::wstring> decodeUtf16(std::wstring_view encoded, std::size_t limit)
+{
+    constexpr std::size_t charsPerUnit = 2 * sizeof(wchar_t);
+    if (encoded.empty() || encoded.size() > limit * charsPerUnit ||
+        encoded.size() % charsPerUnit != 0)
+        return std::nullopt;
+    std::wstring text(encoded.size() / charsPerUnit, L'\0');
+    auto *bytes = reinterpret_cast<unsigned char *>(text.data());
+    for (std::size_t i = 0; i < encoded.size(); i += 2) {
+        const int hi = nibble(encoded[i]);
+        const int lo = nibble(encoded[i + 1]);
+        if (hi < 0 || lo < 0)
+            return std::nullopt;
+        bytes[i / 2] = static_cast<unsigned char>((hi << 4) | lo);
+    }
+    return text;
 }
 
 bool validRevision(std::wstring_view revision)
@@ -65,6 +84,8 @@ std::wstring_view actionToken(Action action)
         return L"disable";
     case Action::Remove:
         return L"remove";
+    case Action::Add:
+        return L"add";
     }
     return {};
 }
@@ -121,10 +142,44 @@ bool validName(Source source, std::wstring_view name)
            !reservedDeviceName(name);
 }
 
+bool validExecutablePath(std::wstring_view path)
+{
+    if (path.size() <= 7 || path.size() > maxExecutableLength || path[1] != L':' ||
+        path[2] != L'\\' || path.find(L'%') != path.npos ||
+        !((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z')))
+        return false;
+    for (std::size_t start = 3; start <= path.size();) {
+        const auto next = path.find(L'\\', start);
+        if (!validName(Source::CommonFolder,
+                       path.substr(start, next == path.npos ? next : next - start)))
+            return false;
+        if (next == path.npos)
+            break;
+        start = next + 1;
+    }
+    const auto suffix = path.substr(path.size() - 4);
+    return CompareStringOrdinal(suffix.data(), 4, L".exe", 4, TRUE) == CSTR_EQUAL;
+}
+
+bool isUnderDirectory(std::wstring_view path, std::wstring_view directory)
+{
+    while (directory.size() > 3 && directory.back() == L'\\')
+        directory.remove_suffix(1);
+    if (directory.size() <= 3 || directory.size() >= path.size() ||
+        directory.size() > maxExecutableLength || path[directory.size()] != L'\\')
+        return false;
+    const auto length = static_cast<int>(directory.size());
+    return CompareStringOrdinal(path.data(), length, directory.data(), length, TRUE) == CSTR_EQUAL;
+}
+
 bool validRequest(const Request &request)
 {
-    return validName(request.source, request.name) && validRevision(request.revision) &&
-           !actionToken(request.action).empty() &&
+    if (!validName(request.source, request.name) || !validRevision(request.revision) ||
+        actionToken(request.action).empty())
+        return false;
+    if (request.action == Action::Add)
+        return request.source == Source::Run64 && validExecutablePath(request.executable);
+    return request.executable.empty() &&
            (request.action != Action::Remove || request.source != Source::CommonFolder ||
             isShortcut(request.name));
 }
@@ -142,11 +197,17 @@ std::wstring encodeArguments(const Request &request)
     arguments += request.revision;
     arguments += L' ';
     arguments += actionToken(request.action);
+    if (request.action == Action::Add) {
+        arguments += L' ';
+        arguments += hex(reinterpret_cast<const unsigned char *>(request.executable.data()),
+                         request.executable.size() * sizeof(wchar_t));
+    }
     return arguments;
 }
 
 std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_view encodedName,
-                                       std::wstring_view revision, std::wstring_view action)
+                                       std::wstring_view revision, std::wstring_view action,
+                                       std::wstring_view encodedExecutable)
 {
     Source kind;
     if (source == sourceToken(Source::Run64))
@@ -165,23 +226,25 @@ std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_vi
         operation = Action::Disable;
     else if (action == actionToken(Action::Remove))
         operation = Action::Remove;
+    else if (action == actionToken(Action::Add))
+        operation = Action::Add;
     else
         return std::nullopt;
 
-    constexpr std::size_t charsPerUnit = 2 * sizeof(wchar_t);
-    if (!validRevision(revision) || encodedName.empty() ||
-        encodedName.size() > maxNameLength * charsPerUnit || encodedName.size() % charsPerUnit != 0)
+    if (!validRevision(revision))
         return std::nullopt;
-    std::wstring name(encodedName.size() / charsPerUnit, L'\0');
-    auto *bytes = reinterpret_cast<unsigned char *>(name.data());
-    for (std::size_t i = 0; i < encodedName.size(); i += 2) {
-        const int hi = nibble(encodedName[i]);
-        const int lo = nibble(encodedName[i + 1]);
-        if (hi < 0 || lo < 0)
+    auto name = decodeUtf16(encodedName, maxNameLength);
+    if (!name)
+        return std::nullopt;
+    Request request{kind, std::move(*name), std::wstring(revision), operation};
+    if (operation == Action::Add) {
+        auto executable = decodeUtf16(encodedExecutable, maxExecutableLength);
+        if (!executable)
             return std::nullopt;
-        bytes[i / 2] = static_cast<unsigned char>((hi << 4) | lo);
+        request.executable = std::move(*executable);
+    } else if (!encodedExecutable.empty()) {
+        return std::nullopt;
     }
-    Request request{kind, std::move(name), std::wstring(revision), operation};
     if (!validRequest(request))
         return std::nullopt;
     return request;

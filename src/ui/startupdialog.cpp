@@ -350,18 +350,33 @@ void StartupDialog::showAddForm()
     arguments->setMaxLength(1023);
     auto *source = new QComboBox(&form);
     source->setObjectName(QStringLiteral("startupNewSource"));
+    constexpr int systemWideRole = Qt::UserRole + 1;
     source->addItem(tr("Реестр (Run)"), static_cast<int>(StartupSource::Run));
     source->addItem(tr("Ярлык в папке автозагрузки"), static_cast<int>(StartupSource::Folder));
-    source->setCurrentIndex(source->findData(static_cast<int>(m_addDraft.source)));
+    source->addItem(tr("Реестр (Run для всех пользователей)"),
+                    static_cast<int>(StartupSource::Run));
+    source->setItemData(source->count() - 1, true, systemWideRole);
+    source->setCurrentIndex(m_addDraft.systemWide
+                                ? source->findData(true, systemWideRole)
+                                : source->findData(static_cast<int>(m_addDraft.source)));
     layout->addRow(tr("Имя:"), name);
     layout->addRow(tr("Программа (.exe):"), pathRow);
     layout->addRow(tr("Аргументы (необязательно):"), arguments);
     layout->addRow(tr("Источник:"), source);
-    auto *note = new QLabel(tr("Запись создаётся для текущего пользователя. Для Run действует "
-                               "ограничение Windows на длину команды."),
-                            &form);
+    auto *note = new QLabel(&form);
     note->setWordWrap(true);
     layout->addRow(note);
+    const auto updateScope = [source, arguments, note] {
+        const bool systemWide = source->currentData(systemWideRole).toBool();
+        arguments->setEnabled(!systemWide);
+        note->setText(systemWide
+                          ? tr("Для всех пользователей: выберите .exe из Program Files. Аргументы "
+                               "недоступны; Windows запросит права администратора.")
+                          : tr("Запись создаётся для текущего пользователя. Для Run действует "
+                               "ограничение Windows на длину команды."));
+    };
+    connect(source, &QComboBox::currentIndexChanged, &form, updateScope);
+    updateScope();
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &form);
     auto *add = buttons->addButton(tr("Добавить"), QDialogButtonBox::AcceptRole);
     add->setObjectName(QStringLiteral("startupAddSubmit"));
@@ -371,9 +386,12 @@ void StartupDialog::showAddForm()
     };
     connect(name, &QLineEdit::textChanged, &form, updateButton);
     connect(path, &QLineEdit::textChanged, &form, updateButton);
-    connect(browse, &QPushButton::clicked, &form, [&form, path, name] {
-        const QString file = QFileDialog::getOpenFileName(&form, tr("Выберите программу"), {},
-                                                          tr("Программы Windows (*.exe)"));
+    connect(browse, &QPushButton::clicked, &form, [&form, path, name, source] {
+        const QString directory = source->currentData(systemWideRole).toBool()
+                                      ? qEnvironmentVariable("ProgramFiles")
+                                      : QString{};
+        const QString file = QFileDialog::getOpenFileName(
+            &form, tr("Выберите программу"), directory, tr("Программы Windows (*.exe)"));
         if (file.isEmpty())
             return;
         path->setText(QDir::toNativeSeparators(file));
@@ -386,12 +404,30 @@ void StartupDialog::showAddForm()
     form.resize(560, form.sizeHint().height());
     if (form.exec() != QDialog::Accepted)
         return;
-    m_addDraft = {name->text().trimmed(), path->text().trimmed(), arguments->text(),
-                  static_cast<StartupSource>(source->currentData().toInt())};
+    const bool systemWide = source->currentData(systemWideRole).toBool();
+    m_addDraft = {name->text().trimmed(), path->text().trimmed(),
+                  systemWide ? QString{} : arguments->text(),
+                  static_cast<StartupSource>(source->currentData().toInt()), systemWide};
+    if (systemWide && !confirmSystemAdd(m_addDraft))
+        return;
     startChange(Operation::Add, tr("Добавление записи…"), false);
     m_changeWatcher.setFuture(QtConcurrent::run([manager = m_manager, entry = m_addDraft] {
         return ChangeReport{{{-1, manager->add(entry)}}};
     }));
+}
+
+bool StartupDialog::confirmSystemAdd(const NewStartupEntry &entry)
+{
+    QMessageBox confirmation(QMessageBox::Question, tr("Права администратора"),
+                             tr("Добавить системную запись «%1»?\n\nПрограмма: %2\n\nЗапись "
+                                "создаётся для всех пользователей компьютера. Windows запросит "
+                                "права администратора только для добавления записи.")
+                                 .arg(entry.name, entry.executable),
+                             QMessageBox::Yes | QMessageBox::Cancel, this);
+    confirmation.setObjectName(QStringLiteral("startupConfirmSystemAdd"));
+    confirmation.setTextFormat(Qt::PlainText);
+    confirmation.setDefaultButton(QMessageBox::Cancel);
+    return confirmation.exec() == QMessageBox::Yes;
 }
 
 void StartupDialog::previewRemoval()
@@ -520,6 +556,12 @@ void StartupDialog::finishChanging()
         if (item.outcome == StartupChangeResult::Applied) {
             m_addDraft = {};
             endChange(tr("Запись добавлена в автозагрузку."), {}, true);
+        } else if (item.outcome == StartupChangeResult::Unknown) {
+            endChange(tr("Результат пока неизвестен. Список обновлён для проверки фактического состояния."),
+                      {}, true);
+        } else if (item.outcome == StartupChangeResult::Changed) {
+            endChange(tr(
+                "Данные для добавления изменились. Проверьте выбранный файл и повторите попытку."));
         } else {
             endChange(resultText(item));
         }
@@ -663,6 +705,11 @@ QString StartupDialog::resultText(const ItemResult &item) const
         return tr("Запись с таким именем уже есть в выбранном источнике. Она не изменена.");
     case StartupChangeResult::InvalidInput:
         return tr("Проверьте имя, путь к локальному файлу .exe и длину команды.");
+    case StartupChangeResult::UnsafeExecutable:
+        return tr("Для системной автозагрузки нужен локальный .exe из Program Files, недоступный "
+                  "для записи обычным пользователям.");
+    case StartupChangeResult::Unknown:
+        return tr("Результат пока неизвестен. Обновите список и проверьте фактическое состояние.");
     case StartupChangeResult::Failed:
         break;
     }
@@ -696,12 +743,12 @@ void StartupDialog::endChange(const QString &message, const QString &details, bo
     m_reload->setEnabled(true);
     updateActions();
     updateCount();
-    if (reloadList)
-        reload();
     m_feedback->setText(message);
     m_feedback->setVisible(!message.isEmpty());
     m_reportDetails = details;
     m_details->setVisible(!details.isEmpty());
+    if (reloadList)
+        reload();
 }
 
 void StartupDialog::updateCount()

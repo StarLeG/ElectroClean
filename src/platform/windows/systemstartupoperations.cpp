@@ -184,7 +184,7 @@ Result applyApproval(const Request &request, HKEY machineRoot)
 
 Result applyRequest(const Request &request, HKEY machineRoot, const std::wstring &commonFolder)
 {
-    if (!machineRoot || !validRequest(request))
+    if (!machineRoot || request.action == Action::Add || !validRequest(request))
         return Result::InvalidRequest;
     FileHandle file;
     RegistryKey key;

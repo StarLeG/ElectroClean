@@ -29,7 +29,9 @@ if(WIN32)
         windows/systemstartuprequest.h
         windows/systemstartuprequest.cpp
         windows/systemstartupoperations.h
-        windows/systemstartupoperations.cpp)
+        windows/systemstartupoperations.cpp
+        windows/systemstartupadd.h
+        windows/systemstartupadd.cpp)
 elseif(UNIX)
     list(APPEND ELECTROCLEAN_PLATFORM_SOURCES linux/linuxbackend.h linux/linuxbackend.cpp
          linux/processmanager.h linux/processmanager.cpp)
@@ -51,13 +53,15 @@ target_link_libraries(electroclean_platform PUBLIC ElectroClean::core Qt6::Core)
 if(WIN32)
     target_link_libraries(electroclean_platform PRIVATE Qt6::Gui windowsapp shell32 user32)
     target_link_libraries(electroclean_platform PRIVATE ole32 oleaut32 advapi32 taskschd bcrypt)
+    target_link_libraries(electroclean_platform PRIVATE ktmw32)
 
     # Помощник запускается через UAC и не загружает Qt, плагины или пользовательские настройки.
     add_executable(electroclean-startup-helper WIN32 windows/systemstartuphelper.cpp)
     target_sources(electroclean-startup-helper PRIVATE windows/systemstartuprequest.cpp)
     target_sources(electroclean-startup-helper PRIVATE windows/systemstartupoperations.cpp)
+    target_sources(electroclean-startup-helper PRIVATE windows/systemstartupadd.cpp)
     set_target_properties(electroclean-startup-helper PROPERTIES AUTOMOC OFF AUTOUIC OFF)
-    target_link_libraries(electroclean-startup-helper PRIVATE advapi32 bcrypt ole32 shell32 uuid)
+    target_link_libraries(electroclean-startup-helper PRIVATE advapi32 bcrypt ktmw32 ole32 shell32 uuid)
     if(MSVC)
         set(runtime "MultiThreaded$<$<CONFIG:Debug>:Debug>")
         set_property(TARGET electroclean-startup-helper PROPERTY MSVC_RUNTIME_LIBRARY ${runtime})

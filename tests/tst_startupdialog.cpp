@@ -16,6 +16,7 @@
 #include <QTableView>
 #include <QThread>
 #include <QTimer>
+#include <QtConcurrent>
 #include <QtTest>
 
 using namespace electroclean;
@@ -53,7 +54,7 @@ public:
                                  false,
                                  {},
                                  false});
-        if (added)
+        if (added.load())
             snapshot.entries.append({QStringLiteral("Gamma"),
                                      QStringLiteral("C:/sample.exe --hello"),
                                      QStringLiteral("C:/Startup/Gamma.lnk"),
@@ -84,6 +85,15 @@ public:
             system.requiresElevation = true;
             snapshot.entries.append(system);
         }
+        if (systemAdded.load()) {
+            StartupEntry addedSystem;
+            addedSystem.name = QStringLiteral("System Added");
+            addedSystem.command = QStringLiteral("C:/Program Files/Example/App.exe");
+            addedSystem.location = QStringLiteral("HKLM\\Run");
+            addedSystem.status = StartupStatus::Enabled;
+            addedSystem.requiresElevation = true;
+            snapshot.entries.append(addedSystem);
+        }
         return snapshot;
     }
 
@@ -107,11 +117,25 @@ public:
 
     StartupChangeResult add(const NewStartupEntry &entry) const override
     {
+        if (entry.systemWide) {
+            ++systemAddCalls;
+            const auto outcome = systemAddResult.load();
+            systemAdded.store(true);
+            if (outcome != StartupChangeResult::Applied)
+                return outcome;
+            if (entry.source != StartupSource::Run ||
+                entry.name != QStringLiteral("System Added") ||
+                entry.executable != QStringLiteral("C:/Program Files/Example/App.exe") ||
+                !entry.arguments.isEmpty())
+                return StartupChangeResult::InvalidInput;
+            systemAdded.store(true);
+            return StartupChangeResult::Applied;
+        }
         if (entry.name != QStringLiteral("Gamma") ||
             entry.executable != QStringLiteral("C:/sample.exe") ||
             entry.arguments != QStringLiteral("--hello") || entry.source != StartupSource::Folder)
             return StartupChangeResult::InvalidInput;
-        added = true;
+        added.store(true);
         return StartupChangeResult::Applied;
     }
 
@@ -138,6 +162,9 @@ public:
     bool includeTask = false;
     bool includeSystemEntry = false;
     mutable std::atomic_int systemCalls = 0;
+    mutable std::atomic_int systemAddCalls = 0;
+    std::atomic<StartupChangeResult> systemAddResult = StartupChangeResult::Applied;
+    mutable std::atomic_bool systemAdded = false;
     mutable std::atomic_int systemRemovalPreviews = 0;
     mutable std::atomic_bool systemRemoved = false;
     mutable std::atomic<StartupStatus> systemStatus = StartupStatus::Disabled;
@@ -270,6 +297,8 @@ private slots:
     void togglesOnlyTheSelectedEditableEntry();
     void reportsStaleEntriesWithoutChangingTheirDisplayedStatus();
     void submitsAddFormAndRefreshesTheList();
+    void addsForAllUsersOnlyAfterConfirmationAndWithoutArguments();
+    void refreshesWhenSystemAdditionResultIsUnknown();
     void previewsRemovalAndOnlyAppliesAfterConfirmation();
     void batchToggleSkipsIneligibleRowsAndReportsFailures();
     void batchRemovalAppliesOnlyThePreviewAndKeepsFailedRows();
@@ -551,6 +580,114 @@ void StartupDialogTest::submitsAddFormAndRefreshesTheList()
     QTRY_COMPARE(table->model()->rowCount(), 3);
     QVERIFY(manager->added.load());
     QCOMPARE(table->model()->index(2, 0).data().toString(), QStringLiteral("Gamma"));
+}
+
+void StartupDialogTest::addsForAllUsersOnlyAfterConfirmationAndWithoutArguments()
+{
+    auto manager = std::make_shared<FakeStartupManager>();
+    StartupDialog dialog(manager);
+    const auto *table = dialog.findChild<QTableView *>(QStringLiteral("startupTable"));
+    auto *add = dialog.findChild<QPushButton *>(QStringLiteral("startupAdd"));
+    QVERIFY(table && add);
+    QTRY_COMPARE(table->model()->rowCount(), 2);
+    bool argumentsDisabled = false;
+    bool sawSystemConfirmation = false;
+    const auto submitForm = [&](QMessageBox::StandardButton choice) {
+        QTimer::singleShot(0, &dialog, [&, choice] {
+            auto *form = dialog.findChild<QDialog *>(QStringLiteral("startupAddForm"));
+            if (!form)
+                return;
+            auto *name = form->findChild<QLineEdit *>(QStringLiteral("startupNewName"));
+            auto *path = form->findChild<QLineEdit *>(QStringLiteral("startupExecutable"));
+            auto *args = form->findChild<QLineEdit *>(QStringLiteral("startupArguments"));
+            auto *source = form->findChild<QComboBox *>(QStringLiteral("startupNewSource"));
+            auto *submit = form->findChild<QPushButton *>(QStringLiteral("startupAddSubmit"));
+            if (!name || !path || !args || !source || !submit ||
+                source->findData(true, Qt::UserRole + 1) < 0) {
+                form->reject();
+                return;
+            }
+            name->setText(QStringLiteral("System Added"));
+            path->setText(QStringLiteral("C:/Program Files/Example/App.exe"));
+            args->setText(QStringLiteral("--stale-user-arguments"));
+            source->setCurrentIndex(source->findData(true, Qt::UserRole + 1));
+            argumentsDisabled = !args->isEnabled();
+            if (!submit->isEnabled()) {
+                form->reject();
+                return;
+            }
+            QTimer::singleShot(0, &dialog, [&, choice] {
+                auto *box =
+                    dialog.findChild<QMessageBox *>(QStringLiteral("startupConfirmSystemAdd"));
+                if (!box)
+                    return;
+                sawSystemConfirmation =
+                    box->text().contains(QStringLiteral("System Added")) &&
+                    box->text().contains(QStringLiteral("C:/Program Files/Example/App.exe")) &&
+                    box->defaultButton() == box->button(QMessageBox::Cancel);
+                if (auto *button = box->button(choice))
+                    button->click();
+                else
+                    box->reject();
+            });
+            submit->click();
+        });
+        add->click();
+    };
+    submitForm(QMessageBox::Cancel);
+    QVERIFY(argumentsDisabled);
+    QVERIFY(sawSystemConfirmation);
+    QCOMPARE(manager->systemAddCalls.load(), 0);
+    QCOMPARE(table->model()->rowCount(), 2);
+
+    submitForm(QMessageBox::Yes);
+    QTRY_COMPARE(table->model()->rowCount(), 3);
+    QCOMPARE(manager->systemAddCalls.load(), 1);
+    QVERIFY(manager->systemAdded.load());
+    QCOMPARE(table->model()->index(2, 0).data().toString(), QStringLiteral("System Added"));
+}
+
+void StartupDialogTest::refreshesWhenSystemAdditionResultIsUnknown()
+{
+    auto manager = std::make_shared<FakeStartupManager>();
+    manager->systemAddResult = StartupChangeResult::Unknown;
+    StartupDialog dialog(manager);
+    const auto *table = dialog.findChild<QTableView *>(QStringLiteral("startupTable"));
+    auto *add = dialog.findChild<QPushButton *>(QStringLiteral("startupAdd"));
+    const auto *feedback = dialog.findChild<QLabel *>(QStringLiteral("startupFeedback"));
+    QVERIFY(table && add && feedback);
+    QTRY_COMPARE(table->model()->rowCount(), 2);
+    QTimer::singleShot(0, &dialog, [&dialog] {
+        auto *form = dialog.findChild<QDialog *>(QStringLiteral("startupAddForm"));
+        if (!form)
+            return;
+        auto *name = form->findChild<QLineEdit *>(QStringLiteral("startupNewName"));
+        auto *path = form->findChild<QLineEdit *>(QStringLiteral("startupExecutable"));
+        auto *source = form->findChild<QComboBox *>(QStringLiteral("startupNewSource"));
+        auto *submit = form->findChild<QPushButton *>(QStringLiteral("startupAddSubmit"));
+        if (!name || !path || !source || !submit) {
+            form->reject();
+            return;
+        }
+        name->setText(QStringLiteral("System Added"));
+        path->setText(QStringLiteral("C:/Program Files/Example/App.exe"));
+        source->setCurrentIndex(source->findData(true, Qt::UserRole + 1));
+        QTimer::singleShot(0, form, [&dialog] {
+            auto *box = dialog.findChild<QMessageBox *>(QStringLiteral("startupConfirmSystemAdd"));
+            if (!box)
+                return;
+            if (auto *button = box->button(QMessageBox::Yes))
+                button->click();
+            else
+                box->reject();
+        });
+        submit->click();
+    });
+    add->click();
+    QTRY_COMPARE(manager->systemAddCalls.load(), 1);
+    QTRY_VERIFY(feedback->text().contains(QStringLiteral("Результат пока неизвестен")));
+    QVERIFY(!feedback->text().contains(QStringLiteral("Не удалось")));
+    QTRY_COMPARE(table->model()->rowCount(), 3);
 }
 
 void StartupDialogTest::previewsRemovalAndOnlyAppliesAfterConfirmation()

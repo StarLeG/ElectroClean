@@ -1413,6 +1413,34 @@ A dry run changes nothing.</translation>
 <context>
     <name>electroclean::StartupDialog</name>
     <message>
+        <source>Реестр (Run для всех пользователей)</source>
+        <translation>Registry (Run for all users)</translation>
+    </message>
+    <message>
+        <source>Для всех пользователей: выберите .exe из Program Files. Аргументы недоступны; Windows запросит права администратора.</source>
+        <translation>For all users: choose an .exe from Program Files. Arguments are not supported; Windows will request administrator access.</translation>
+    </message>
+    <message>
+        <source>Добавить системную запись «%1»?
+
+Программа: %2
+
+Запись создаётся для всех пользователей компьютера. Windows запросит права администратора только для добавления записи.</source>
+        <translation>Add the system-wide entry “%1”?
+
+Program: %2
+
+The entry is created for all users of this computer. Windows will request administrator access only for this operation.</translation>
+    </message>
+    <message>
+        <source>Данные для добавления изменились. Проверьте выбранный файл и повторите попытку.</source>
+        <translation>The data changed before the entry could be added. Check the selected file and try again.</translation>
+    </message>
+    <message>
+        <source>Для системной автозагрузки нужен локальный .exe из Program Files, недоступный для записи обычным пользователям.</source>
+        <translation>System-wide startup requires a local .exe in Program Files that standard users cannot modify.</translation>
+    </message>
+    <message>
         <source>
 
 Для удаления этой системной записи Windows запросит права администратора. Запись не будет помещена в карантин.</source>

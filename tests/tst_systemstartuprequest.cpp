@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "systemstartupoperations.h"
+#include "systemstartupadd.h"
 
 #include <memory>
 #include <type_traits>
@@ -14,6 +14,7 @@
 #include <QUuid>
 #include <QtTest>
 #include <qt_windows.h>
+#include <sddl.h>
 
 namespace startup = electroclean::systemstartup;
 
@@ -47,6 +48,51 @@ std::wstring shortcutRevision(const QString &path)
          info.nFileSizeHigh, info.nFileSizeLow});
 }
 
+struct CloseObject
+{
+    void operator()(void *value) const
+    {
+        if (value != INVALID_HANDLE_VALUE)
+            CloseHandle(value);
+    }
+};
+using ObjectHandle = std::unique_ptr<void, CloseObject>;
+
+struct CurrentDirectoryGuard
+{
+    explicit CurrentDirectoryGuard(const std::wstring &path)
+    {
+        original.resize(GetCurrentDirectoryW(0, nullptr));
+        if (original.empty() || !GetCurrentDirectoryW(static_cast<DWORD>(original.size()),
+                                                      original.data()) ||
+            !SetCurrentDirectoryW(path.c_str()))
+            original.clear();
+    }
+    ~CurrentDirectoryGuard()
+    {
+        if (!original.empty())
+            SetCurrentDirectoryW(original.c_str());
+    }
+    CurrentDirectoryGuard(const CurrentDirectoryGuard &) = delete;
+    CurrentDirectoryGuard &operator=(const CurrentDirectoryGuard &) = delete;
+    std::wstring original;
+};
+
+bool acceptsAcl(const wchar_t *sddl, bool driveRoot = false)
+{
+    PSECURITY_DESCRIPTOR raw = nullptr;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &raw, nullptr))
+        return false;
+    const std::unique_ptr<void, decltype(&LocalFree)> descriptor(raw, &LocalFree);
+    PSID owner = nullptr;
+    PACL dacl = nullptr;
+    BOOL defaulted = FALSE;
+    BOOL daclPresent = FALSE;
+    return GetSecurityDescriptorOwner(raw, &owner, &defaulted) &&
+           GetSecurityDescriptorDacl(raw, &daclPresent, &dacl, &defaulted) && daclPresent &&
+           startup::hasTrustedWritePermissions(owner, dacl, driveRoot);
+}
+
 } // namespace
 
 class SystemStartupRequestTest : public QObject
@@ -57,6 +103,10 @@ private slots:
     void encodesNameWithoutInjectingArguments();
     void rejectsUnsupportedRequests();
     void validatesFileNamesBeforeOpeningCommonStartup();
+    void acceptsOnlyExecutablePathsForSystemAddition();
+    void rejectsUntrustedOwnershipAndWriteAccess();
+    void checksVolumeRootInsteadOfCurrentDirectory();
+    void addsOnlyOneValueInTestHiveWithoutOverwriting();
     void revisionIncludesRegistryTypeAndContent();
     void removesOnlyUnchangedSystemRunValueInTestHive();
     void removesOnlyUnchangedShortcutInTestFolder();
@@ -115,6 +165,157 @@ void SystemStartupRequestTest::validatesFileNamesBeforeOpeningCommonStartup()
         QVERIFY(!startup::decodeArguments(L"common-folder", parts.at(1).toStdWString(),
                                           escaped.revision, L"enable"));
     }
+}
+
+void SystemStartupRequestTest::acceptsOnlyExecutablePathsForSystemAddition()
+{
+    const std::wstring executable = L"C:\\Program Files\\Example\\Desk App.exe";
+    const std::wstring revision(64, L'a');
+    const startup::Request valid{startup::Source::Run64, L"Example", revision, startup::Action::Add,
+                                 executable};
+    const auto parts = QString::fromStdWString(startup::encodeArguments(valid)).split(u' ');
+    QCOMPARE(parts.size(), 5);
+    const auto request = startup::decodeArguments(
+        parts.at(0).toStdWString(), parts.at(1).toStdWString(), parts.at(2).toStdWString(),
+        parts.at(3).toStdWString(), parts.at(4).toStdWString());
+    QVERIFY(request);
+    QCOMPARE(request->action, startup::Action::Add);
+    QCOMPARE(QString::fromStdWString(request->executable), QString::fromStdWString(executable));
+    QVERIFY(!startup::decodeArguments(L"run64", L"4100", revision, L"add"));
+    QVERIFY(!startup::decodeArguments(L"run64", L"4100", revision, L"enable",
+                                      parts.at(4).toStdWString()));
+    QVERIFY(!startup::decodeArguments(L"common-folder", L"4100", revision, L"add",
+                                      parts.at(4).toStdWString()));
+    for (const auto *invalid :
+         {L"relative\\App.exe", L"\\\\server\\share\\App.exe", L"C:\\Program Files\\..\\App.exe",
+          L"C:\\Program Files\\App.exe --arg", L"C:\\Program Files\\%env%\\App.exe",
+          L"C:\\Program Files\\App.exe:stream", L"C:\\Program Files\\App.cmd"})
+        QVERIFY(!startup::validExecutablePath(invalid));
+    const std::wstring accepted = L"C:\\Program Files\\" + std::wstring(232, L'A') + L"\\App.exe";
+    const std::wstring tooLong = L"C:\\Program Files\\" + std::wstring(235, L'A') + L"\\App.exe";
+    QCOMPARE(accepted.size(), std::size_t(257));
+    QCOMPARE(tooLong.size(), std::size_t(260));
+    QVERIFY(startup::validExecutablePath(accepted));
+    QVERIFY(!startup::validExecutablePath(tooLong));
+    QVERIFY(
+        !startup::isUnderDirectory(L"C:\\Program Files-Other\\Example.exe", L"C:\\Program Files"));
+}
+
+void SystemStartupRequestTest::rejectsUntrustedOwnershipAndWriteAccess()
+{
+    QVERIFY(acceptsAcl(L"O:SYD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FRFX;;;BU)"));
+    QVERIFY(!acceptsAcl(L"O:BUD:(A;;FR;;;BU)"));
+    QVERIFY(!acceptsAcl(L"O:BAD:(A;;GA;;;BU)"));
+    QVERIFY(!acceptsAcl(L"O:SYD:(A;;FW;;;BU)"));
+    QVERIFY(acceptsAcl(L"O:SYD:(A;OICIIO;FA;;;CO)(A;;FR;;;BU)"));
+    // На корне разрешены новые соседние каталоги, но не удаление доверенного потомка.
+    QVERIFY(acceptsAcl(L"O:SYD:(A;;0x4;;;AU)", true));
+    QVERIFY(!acceptsAcl(L"O:SYD:(A;;0x4;;;AU)"));
+    QVERIFY(!acceptsAcl(L"O:SYD:(A;;0x40;;;AU)", true));
+}
+
+void SystemStartupRequestTest::checksVolumeRootInsteadOfCurrentDirectory()
+{
+    wchar_t systemDirectory[MAX_PATH]{};
+    const UINT systemLength = GetSystemDirectoryW(systemDirectory, MAX_PATH);
+    QVERIFY(systemLength > 0 && systemLength < MAX_PATH);
+    const std::wstring executable = std::wstring(systemDirectory) + L"\\where.exe";
+    const DWORD attributes = GetFileAttributesW(executable.c_str());
+    QVERIFY(attributes != INVALID_FILE_ATTRIBUTES);
+    QVERIFY((attributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) == 0);
+    const std::wstring drive = executable.substr(0, 3);
+    QCOMPARE(drive.back(), L'\\');
+
+    wchar_t temporaryDirectory[MAX_PATH]{};
+    const DWORD temporaryLength = GetTempPathW(MAX_PATH, temporaryDirectory);
+    QVERIFY(temporaryLength > 0 && temporaryLength < MAX_PATH);
+    // Текущий каталог диска намеренно не является его корнем: открытие «C:»
+    // без завершающего разделителя попадает сюда, а не в корень.
+    CurrentDirectoryGuard currentDirectory(temporaryDirectory);
+    QVERIFY(!currentDirectory.original.empty());
+    ObjectHandle decoy(CreateFileW(drive.substr(0, 2).c_str(), FILE_READ_ATTRIBUTES,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                    OPEN_EXISTING,
+                                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                                    nullptr));
+    QVERIFY(decoy && decoy.get() != INVALID_HANDLE_VALUE);
+    std::wstring opened(32768, L'\0');
+    const DWORD openedLength = GetFinalPathNameByHandleW(
+        decoy.get(), opened.data(), static_cast<DWORD>(opened.size()), FILE_NAME_NORMALIZED);
+    std::wstring expectedTemporary(32768, L'\0');
+    const DWORD expectedLength = GetLongPathNameW(temporaryDirectory, expectedTemporary.data(),
+                                                   static_cast<DWORD>(expectedTemporary.size()));
+    QVERIFY(openedLength > 0 && openedLength < opened.size());
+    QVERIFY(expectedLength > 1 && expectedLength < expectedTemporary.size());
+    const DWORD rootLength =
+        expectedTemporary[expectedLength - 1] == L'\\' ? expectedLength - 1 : expectedLength;
+    const std::wstring expectedRoot =
+        std::wstring(L"\\\\?\\") + expectedTemporary.substr(0, rootLength);
+    QVERIFY(CompareStringOrdinal(opened.data(), static_cast<int>(openedLength), expectedRoot.c_str(),
+                                 static_cast<int>(expectedRoot.size()), TRUE) == CSTR_EQUAL);
+
+    const TestRegistryTree tree;
+    HKEY raw = nullptr;
+    QCOMPARE(RegCreateKeyExW(HKEY_CURRENT_USER, tree.path.toStdWString().c_str(), 0, nullptr, 0,
+                             KEY_READ | KEY_WRITE, nullptr, &raw, nullptr),
+             ERROR_SUCCESS);
+    const RegistryKey root(raw, &RegCloseKey);
+    startup::Request request{startup::Source::Run64, L"Sandbox entry", shortcutRevision(QString::fromStdWString(executable)),
+                             startup::Action::Add, executable};
+    QVERIFY(request.revision.size() == 64);
+
+    QCOMPARE(startup::addTrustedRunValue(request, root.get(), {std::wstring(systemDirectory)}),
+             startup::Result::Applied);
+    raw = nullptr;
+    QCOMPARE(RegOpenKeyExW(root.get(), L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", 0,
+                           KEY_QUERY_VALUE | KEY_WOW64_64KEY, &raw),
+             ERROR_SUCCESS);
+    const RegistryKey run(raw, &RegCloseKey);
+    wchar_t stored[MAX_PATH]{};
+    DWORD size = sizeof(stored);
+    QCOMPARE(RegGetValueW(run.get(), nullptr, L"Sandbox entry", RRF_RT_REG_SZ, nullptr, stored, &size),
+             ERROR_SUCCESS);
+    QCOMPARE(QString::fromWCharArray(stored),
+             QStringLiteral("\"%1\"").arg(QString::fromStdWString(executable)));
+}
+
+void SystemStartupRequestTest::addsOnlyOneValueInTestHiveWithoutOverwriting()
+{
+    const TestRegistryTree tree;
+    HKEY raw = nullptr;
+    QCOMPARE(RegCreateKeyExW(HKEY_CURRENT_USER, tree.path.toStdWString().c_str(), 0, nullptr, 0,
+                             KEY_READ | KEY_WRITE, nullptr, &raw, nullptr),
+             ERROR_SUCCESS);
+    const RegistryKey root(raw, &RegCloseKey);
+    const startup::Request request{startup::Source::Run64, L"New entry", std::wstring(64, L'a'),
+                                   startup::Action::Add,
+                                   L"C:\\Program Files\\Example\\Desk App.exe"};
+    auto outside = request;
+    outside.executable = L"C:\\Users\\Public\\Example.exe";
+    QCOMPARE(startup::addTrustedRunValue(outside, root.get(), {L"C:\\Program Files"}),
+             startup::Result::UnsafeExecutable);
+    QCOMPARE(startup::addVerifiedRunValue(request, root.get()), startup::Result::Applied);
+    auto repeat = request;
+    repeat.name = L"NEW ENTRY"; // Имена значений Windows нечувствительны к регистру.
+    repeat.executable = L"C:\\Program Files\\Example\\Other.exe";
+    QCOMPARE(startup::addVerifiedRunValue(repeat, root.get()), startup::Result::AlreadyExists);
+
+    raw = nullptr;
+    QCOMPARE(RegOpenKeyExW(root.get(), L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", 0,
+                           KEY_QUERY_VALUE | KEY_WOW64_64KEY, &raw),
+             ERROR_SUCCESS);
+    const RegistryKey run(raw, &RegCloseKey);
+    wchar_t stored[260]{};
+    DWORD size = sizeof(stored);
+    QCOMPARE(RegGetValueW(run.get(), nullptr, L"New entry", RRF_RT_REG_SZ, nullptr, stored, &size),
+             ERROR_SUCCESS);
+    QCOMPARE(QString::fromWCharArray(stored),
+             QStringLiteral("\"C:\\Program Files\\Example\\Desk App.exe\""));
+    DWORD count = 0;
+    QCOMPARE(RegQueryInfoKeyW(run.get(), nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                              &count, nullptr, nullptr, nullptr, nullptr),
+             ERROR_SUCCESS);
+    QCOMPARE(count, DWORD(1));
 }
 
 void SystemStartupRequestTest::revisionIncludesRegistryTypeAndContent()

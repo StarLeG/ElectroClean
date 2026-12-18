@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "systemstartupoperations.h"
+#include "systemstartupadd.h"
 
 #include <memory>
+#include <utility>
 
 #include <shlobj.h>
 
 namespace {
 
+using electroclean::systemstartup::Action;
 using electroclean::systemstartup::Result;
 using electroclean::systemstartup::Source;
 namespace protocol = electroclean::systemstartup;
@@ -44,14 +46,13 @@ bool elevated()
            info.TokenIsElevated != 0;
 }
 
-std::optional<std::wstring> commonStartupFolder()
+std::optional<std::wstring> knownFolder(REFKNOWNFOLDERID id)
 {
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)))
         return std::nullopt;
     const ComCleanup com;
     PWSTR raw = nullptr;
-    const auto result =
-        SHGetKnownFolderPath(FOLDERID_CommonStartup, KF_FLAG_DONT_VERIFY, nullptr, &raw);
+    const auto result = SHGetKnownFolderPath(id, KF_FLAG_DONT_VERIFY, nullptr, &raw);
     const std::unique_ptr<wchar_t, FreeFolderPath> folderName(raw);
     if (FAILED(result) || !folderName)
         return std::nullopt;
@@ -60,15 +61,24 @@ std::optional<std::wstring> commonStartupFolder()
 
 Result run(int argc, wchar_t *const *argv)
 {
-    if (argc != 5)
+    if (argc != 5 && argc != 6)
         return Result::InvalidRequest;
-    const auto request = protocol::decodeArguments(argv[1], argv[2], argv[3], argv[4]);
-    if (!request)
+    const auto request =
+        protocol::decodeArguments(argv[1], argv[2], argv[3], argv[4], argc == 6 ? argv[5] : L"");
+    if (!request || (argc == 6) != (request->action == Action::Add))
         return Result::InvalidRequest;
     if (!elevated())
         return Result::AccessDenied;
+    if (request->action == Action::Add) {
+        std::vector<std::wstring> roots;
+        if (auto folder = knownFolder(FOLDERID_ProgramFiles))
+            roots.push_back(std::move(*folder));
+        if (auto folder = knownFolder(FOLDERID_ProgramFilesX86))
+            roots.push_back(std::move(*folder));
+        return protocol::addTrustedRunValue(*request, HKEY_LOCAL_MACHINE, roots);
+    }
     if (request->source == Source::CommonFolder) {
-        const auto folder = commonStartupFolder();
+        const auto folder = knownFolder(FOLDERID_CommonStartup);
         return folder ? protocol::applyRequest(*request, HKEY_LOCAL_MACHINE, *folder)
                       : Result::Failed;
     }
