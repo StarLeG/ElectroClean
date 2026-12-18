@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+/**
+ * @file tst_systemstartuprequest.cpp
+ * @brief Проверки запросов системной автозагрузки в изолированных папках и ветках реестра.
+ */
+
 #include "systemstartupadd.h"
 
 #include <algorithm>
@@ -18,6 +23,7 @@
 #include <sddl.h>
 
 namespace startup = electroclean::systemstartup;
+Q_DECLARE_METATYPE(startup::Source)
 
 namespace {
 
@@ -29,6 +35,28 @@ struct TestRegistryTree
 };
 
 using RegistryKey = std::unique_ptr<std::remove_pointer_t<HKEY>, decltype(&RegCloseKey)>;
+
+/**
+ * @brief Читает двоичное состояние автозагрузки из тестового реестра.
+ * @param root Корень тестовой ветки.
+ * @param key Подраздел StartupApproved.
+ * @param name Имя записи.
+ * @return Сохранённые байты или пустой массив при ошибке чтения.
+ */
+QByteArray readApproval(HKEY root, const std::wstring &key, const std::wstring &name)
+{
+    const auto path =
+        L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\" + key;
+    DWORD size = 0;
+    if (RegGetValueW(root, path.c_str(), name.c_str(), RRF_RT_REG_BINARY, nullptr, nullptr,
+                     &size) != ERROR_SUCCESS)
+        return {};
+    QByteArray state(size, '\0');
+    if (RegGetValueW(root, path.c_str(), name.c_str(), RRF_RT_REG_BINARY, nullptr, state.data(),
+                     &size) != ERROR_SUCCESS)
+        return {};
+    return state;
+}
 
 bool writeFile(const QString &path, const QByteArray &contents)
 {
@@ -96,6 +124,7 @@ bool acceptsAcl(const wchar_t *sddl, bool driveRoot = false)
 
 } // namespace
 
+/** @brief Проверяет валидацию и применение запросов без повышения прав. */
 class SystemStartupRequestTest : public QObject
 {
     Q_OBJECT
@@ -110,6 +139,14 @@ private slots:
     void addsOnlyOneValueInTestHiveWithoutOverwriting();
     void preservesStartupApprovalWhenAddingSystemRun();
     void revisionIncludesRegistryTypeAndContent();
+    /** @brief Сопоставляет источники автозагрузки с их разделами StartupApproved. */
+    void togglesStartupApproval_data();
+    /** @brief Проверяет отключение, повторный запрос и включение исходной записи. */
+    void togglesStartupApproval();
+    /** @brief Задаёт неизвестные и повреждённые состояния StartupApproved. */
+    void preservesUnsupportedApproval_data();
+    /** @brief Проверяет, что помощник не перезаписывает непонятное состояние. */
+    void preservesUnsupportedApproval();
     void removesOnlyUnchangedSystemRunValueInTestHive();
     void removesOnlyUnchangedShortcutInTestFolder();
     void deployedHelperRejectsUnsupportedVerb();
@@ -378,6 +415,90 @@ void SystemStartupRequestTest::revisionIncludesRegistryTypeAndContent()
     const auto original = startup::fileRevision({1, 2, 3, 4, 5, 6});
     QCOMPARE(original.size(), std::size_t(64));
     QVERIFY(original != startup::fileRevision({1, 2, 3, 4, 5, 7}));
+}
+
+void SystemStartupRequestTest::togglesStartupApproval_data()
+{
+    QTest::addColumn<startup::Source>("source");
+    QTest::addColumn<QString>("approvalKey");
+    QTest::newRow("run64") << startup::Source::Run64 << QStringLiteral("Run");
+    QTest::newRow("run32") << startup::Source::Run32 << QStringLiteral("Run32");
+    QTest::newRow("shortcut") << startup::Source::CommonFolder << QStringLiteral("StartupFolder");
+}
+
+void SystemStartupRequestTest::togglesStartupApproval()
+{
+    QFETCH(startup::Source, source);
+    QFETCH(QString, approvalKey);
+    const TestRegistryTree tree;
+    HKEY raw = nullptr;
+    QCOMPARE(RegCreateKeyExW(HKEY_CURRENT_USER, tree.path.toStdWString().c_str(), 0, nullptr, 0,
+                             KEY_READ | KEY_WRITE, nullptr, &raw, nullptr),
+             ERROR_SUCCESS);
+    const RegistryKey root(raw, &RegCloseKey);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto folder = QDir::toNativeSeparators(directory.path()).toStdWString();
+    startup::Request request{source, L"Example", {}, startup::Action::Disable};
+    if (source == startup::Source::CommonFolder) {
+        request.name = L"Example.lnk";
+        const auto shortcut = directory.filePath(QString::fromStdWString(request.name));
+        QVERIFY(writeFile(shortcut, QByteArrayLiteral("example shortcut")));
+        request.revision = shortcutRevision(shortcut);
+    } else {
+        const wchar_t command[] = L"example.exe --original";
+        QCOMPARE(RegSetKeyValueW(root.get(), L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+                                 request.name.c_str(), REG_SZ, command, sizeof(command)),
+                 ERROR_SUCCESS);
+        request.revision = startup::registryRevision(REG_SZ, command, sizeof(command));
+    }
+
+    QCOMPARE(startup::applyRequest(request, root.get(), folder), startup::Result::Applied);
+    const auto disabled = readApproval(root.get(), approvalKey.toStdWString(), request.name);
+    QCOMPARE(disabled.size(), 12);
+    QCOMPARE(disabled.first(4), QByteArray::fromHex("03000000"));
+    QVERIFY(disabled.last(8) != QByteArray(8, '\0'));
+    QCOMPARE(startup::applyRequest(request, root.get(), folder), startup::Result::Changed);
+
+    request.action = startup::Action::Enable;
+    QCOMPARE(startup::applyRequest(request, root.get(), folder), startup::Result::Applied);
+    QCOMPARE(readApproval(root.get(), approvalKey.toStdWString(), request.name),
+             QByteArray::fromHex("020000000000000000000000"));
+}
+
+void SystemStartupRequestTest::preservesUnsupportedApproval_data()
+{
+    QTest::addColumn<QByteArray>("state");
+    QTest::newRow("truncated") << QByteArray::fromHex("02000000");
+    QTest::newRow("oversized") << QByteArray::fromHex("02000000000000000000000001");
+    QTest::newRow("reserved-byte") << QByteArray::fromHex("020100000000000000000000");
+    QTest::newRow("unknown-status") << QByteArray::fromHex("070000000000000000000000");
+}
+
+void SystemStartupRequestTest::preservesUnsupportedApproval()
+{
+    QFETCH(QByteArray, state);
+    const TestRegistryTree tree;
+    HKEY raw = nullptr;
+    QCOMPARE(RegCreateKeyExW(HKEY_CURRENT_USER, tree.path.toStdWString().c_str(), 0, nullptr, 0,
+                             KEY_READ | KEY_WRITE, nullptr, &raw, nullptr),
+             ERROR_SUCCESS);
+    const RegistryKey root(raw, &RegCloseKey);
+    const wchar_t command[] = L"example.exe";
+    const startup::Request request{startup::Source::Run64, L"Example",
+                                   startup::registryRevision(REG_SZ, command, sizeof(command)),
+                                   startup::Action::Disable};
+    const wchar_t approval[] =
+        L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+    QCOMPARE(RegSetKeyValueW(root.get(), L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+                             request.name.c_str(), REG_SZ, command, sizeof(command)),
+             ERROR_SUCCESS);
+    QCOMPARE(RegSetKeyValueW(root.get(), approval, request.name.c_str(), REG_BINARY,
+                             state.constData(), static_cast<DWORD>(state.size())),
+             ERROR_SUCCESS);
+
+    QCOMPARE(startup::applyRequest(request, root.get(), {}), startup::Result::ReadOnly);
+    QCOMPARE(readApproval(root.get(), L"Run", request.name), state);
 }
 
 void SystemStartupRequestTest::removesOnlyUnchangedSystemRunValueInTestHive()
