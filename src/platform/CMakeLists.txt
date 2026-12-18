@@ -62,7 +62,7 @@ if(WIN32)
     target_sources(electroclean-startup-helper PRIVATE windows/systemstartupadd.cpp)
     set_target_properties(electroclean-startup-helper PROPERTIES AUTOMOC OFF AUTOUIC OFF)
     target_link_libraries(electroclean-startup-helper PRIVATE advapi32 bcrypt ktmw32 ole32 shell32
-                                                             uuid)
+                                                              uuid)
     if(MSVC)
         set(runtime "MultiThreaded$<$<CONFIG:Debug>:Debug>")
         set_property(TARGET electroclean-startup-helper PROPERTY MSVC_RUNTIME_LIBRARY ${runtime})
