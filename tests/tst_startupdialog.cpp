@@ -14,6 +14,7 @@
 #include <QPushButton>
 #include <QSemaphore>
 #include <QTableView>
+#include <QTranslator>
 #include <QThread>
 #include <QTimer>
 #include <QtConcurrent>
@@ -299,6 +300,7 @@ private slots:
     void submitsAddFormAndRefreshesTheList();
     void addsForAllUsersOnlyAfterConfirmationAndWithoutArguments();
     void refreshesWhenSystemAdditionResultIsUnknown();
+    void translatesStartupDialog();
     void previewsRemovalAndOnlyAppliesAfterConfirmation();
     void batchToggleSkipsIneligibleRowsAndReportsFailures();
     void batchRemovalAppliesOnlyThePreviewAndKeepsFailedRows();
@@ -688,6 +690,23 @@ void StartupDialogTest::refreshesWhenSystemAdditionResultIsUnknown()
     QTRY_VERIFY(feedback->text().contains(QStringLiteral("Результат пока неизвестен")));
     QVERIFY(!feedback->text().contains(QStringLiteral("Не удалось")));
     QTRY_COMPARE(table->model()->rowCount(), 3);
+}
+
+void StartupDialogTest::translatesStartupDialog()
+{
+    QTranslator translator;
+    QVERIFY(translator.load(QCoreApplication::applicationDirPath() +
+                            QStringLiteral("/electroclean_en.qm")));
+    QCoreApplication::installTranslator(&translator);
+    auto manager = std::make_shared<FakeStartupManager>();
+    StartupDialog dialog(manager);
+    const auto *table = dialog.findChild<QTableView *>(QStringLiteral("startupTable"));
+    QVERIFY(table);
+    QTRY_COMPARE(table->model()->rowCount(), 2);
+    QCOMPARE(table->model()->headerData(0, Qt::Horizontal).toString(), QStringLiteral("Name"));
+    QCOMPARE(table->model()->index(0, 2).data().toString(), QStringLiteral("Disabled"));
+    QCOMPARE(dialog.windowTitle(), QStringLiteral("Startup"));
+    QCoreApplication::removeTranslator(&translator);
 }
 
 void StartupDialogTest::previewsRemovalAndOnlyAppliesAfterConfirmation()
