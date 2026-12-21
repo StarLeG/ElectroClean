@@ -47,6 +47,9 @@ struct Request
     std::wstring revision;
     Action action;
     std::wstring executable{};
+    // Аргументы ярлыка общей папки. Для системного Run остаются пустыми:
+    // туда передаётся только путь к .exe, без командной строки.
+    std::wstring arguments{};
 };
 
 bool validName(Source source, std::wstring_view name);
@@ -57,6 +60,12 @@ std::wstring encodeArguments(const Request &request);
 std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_view encodedName,
                                        std::wstring_view revision, std::wstring_view action,
                                        std::wstring_view encodedExecutable = {});
+// Шестое поле обязательно для ярлыка общей папки и отличает пустые аргументы
+// от запроса, где их не передали. Для остальных действий оно отвергается.
+std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_view encodedName,
+                                       std::wstring_view revision, std::wstring_view action,
+                                       std::wstring_view encodedExecutable,
+                                       std::wstring_view encodedArguments);
 
 std::wstring registryRevision(std::uint32_t type, const void *value, std::uint32_t size);
 std::wstring fileRevision(const std::array<std::uint32_t, 6> &fileStamp);
