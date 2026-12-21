@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Проверить форматирование C++ и CMake
@@ -203,7 +203,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/setup-qt
-      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/init@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
         with:
           languages: c-cpp
           build-mode: manual
@@ -214,7 +214,7 @@ jobs:
         run: |
           cmake --preset "$PRESET" "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
           cmake --build --preset "$PRESET" --parallel
-      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/analyze@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
         with:
           # Сохраняем идентификатор Linux из main для сравнения старых и новых отчётов.
           category: ${{ runner.os == 'Windows' && '/language:c-cpp/os:Windows' || '.github/workflows/codeql.yml:analyze' }}
