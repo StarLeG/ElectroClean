@@ -66,6 +66,14 @@
     </message>
 </context>
 <context>
+    <name>WindowsStartupManager</name>
+    <message>
+        <location filename="../src/platform/windows/windowsstartupmanager.cpp" line="+947"/>
+        <source>Планировщик заданий</source>
+        <translation>Task Scheduler</translation>
+    </message>
+</context>
+<context>
     <name>electroclean::AboutDialog</name>
     <message>
         <location filename="../src/ui/aboutdialog.cpp" line="+62"/>
@@ -253,7 +261,7 @@
 <context>
     <name>electroclean::MainWindow</name>
     <message>
-        <location filename="../src/ui/mainwindow.cpp" line="+84"/>
+        <location filename="../src/ui/mainwindow.cpp" line="+86"/>
         <source>Чтение отменено</source>
         <translation>Loading canceled</translation>
     </message>
@@ -268,11 +276,12 @@
         <translation>Quarantine…</translation>
     </message>
     <message>
+        <location line="+16"/>
         <source>Автозагрузка…</source>
         <translation>Startup…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-12"/>
         <source>Выход</source>
         <translation>Exit</translation>
     </message>
@@ -287,7 +296,7 @@
         <translation>Refresh list</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+20"/>
         <source>Поиск по имени, издателю или версии</source>
         <translation>Search by name, publisher or version</translation>
     </message>
@@ -918,13 +927,13 @@ Could not restore:
         <translation>Remove list entries</translation>
     </message>
     <message>
-        <location line="+0"/>
         <location filename="../src/ui/removalwizarddialog.cpp" line="-68"/>
+        <location filename="../src/ui/batchwizard.cpp" line="+0"/>
         <source>Пакетное удаление</source>
         <translation>Batch uninstall</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location filename="../src/ui/batchwizard.cpp" line="+24"/>
         <source>Очистка отменена</source>
         <translation>Cleanup cancelled</translation>
     </message>
@@ -939,13 +948,13 @@ Could not restore:
         <translation>No cleanup was performed.</translation>
     </message>
     <message>
-        <location line="+7"/>
         <location filename="../src/ui/removalwizarddialog.cpp" line="+369"/>
+        <location filename="../src/ui/batchwizard.cpp" line="+7"/>
         <source>Итоги очереди</source>
         <translation>Batch results</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location filename="../src/ui/batchwizard.cpp" line="+10"/>
         <source>Удаление %1 из %2: %3</source>
         <translation>Uninstalling %1 of %2: %3</translation>
     </message>
@@ -982,14 +991,14 @@ Could not restore:
         <translation>Uninstall Microsoft Store package</translation>
     </message>
     <message>
-        <location line="+1"/>
         <location filename="../src/ui/removalwizarddialog.cpp" line="-295"/>
         <location line="+441"/>
+        <location filename="../src/ui/batchwizard.cpp" line="+1"/>
         <source>Штатный деинсталлятор</source>
         <translation>Vendor uninstaller</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location filename="../src/ui/batchwizard.cpp" line="+3"/>
         <source>Только запись</source>
         <translation>List entry only</translation>
     </message>
@@ -1107,13 +1116,13 @@ Sources done: %2 of %3</translation>
         <translation>Scan cancelled</translation>
     </message>
     <message>
+        <location line="+0"/>
         <location filename="../src/ui/batchwizard.cpp" line="-187"/>
-        <location filename="../src/ui/removalwizarddialog.cpp" line="+0"/>
         <source>Найденные остатки не удалялись.</source>
         <translation>Found leftovers were not removed.</translation>
     </message>
     <message>
-        <location filename="../src/ui/removalwizarddialog.cpp" line="+11"/>
+        <location line="+11"/>
         <source>Остатки не найдены</source>
         <translation>No leftovers found</translation>
     </message>
@@ -1285,13 +1294,13 @@ A dry run changes nothing.</translation>
         <translation>Removal completed</translation>
     </message>
     <message>
+        <location line="+3"/>
         <location filename="../src/ui/batchwizard.cpp" line="+15"/>
-        <location filename="../src/ui/removalwizarddialog.cpp" line="+3"/>
         <source>Тестовый прогон завершён</source>
         <translation>Dry run completed</translation>
     </message>
     <message>
-        <location filename="../src/ui/removalwizarddialog.cpp" line="+28"/>
+        <location line="+28"/>
         <source>Найдено остатков: %1. Отмечено к удалению: %2.</source>
         <translation>Leftovers found: %1. Checked for removal: %2.</translation>
     </message>
@@ -1378,6 +1387,516 @@ A dry run changes nothing.</translation>
     </message>
 </context>
 <context>
+    <name>electroclean::StartupDialog</name>
+    <message>
+        <location filename="../src/ui/startupdialog.cpp" line="+356"/>
+        <source>Реестр (Run для всех пользователей)</source>
+        <translation>Registry (Run for all users)</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Для всех пользователей: выберите .exe из Program Files. Аргументы недоступны; Windows запросит права администратора.</source>
+        <translation>For all users: choose an .exe from Program Files. Arguments are not supported; Windows will request administrator access.</translation>
+    </message>
+    <message>
+        <location line="+79"/>
+        <source>Добавить системную запись «%1»?
+
+Программа: %2
+
+Запись создаётся для всех пользователей компьютера. Windows запросит права администратора только для добавления записи.</source>
+        <translation>Add the system-wide entry “%1”?
+
+Program: %2
+
+The entry is created for all users of this computer. Windows will request administrator access only for this operation.</translation>
+    </message>
+    <message>
+        <location line="+143"/>
+        <source>Данные для добавления изменились. Проверьте выбранный файл и повторите попытку.</source>
+        <translation>The data changed before the entry could be added. Check the selected file and try again.</translation>
+    </message>
+    <message>
+        <location line="+146"/>
+        <source>Для системной автозагрузки нужен локальный .exe из Program Files, недоступный для записи обычным пользователям.</source>
+        <translation>System-wide startup requires a local .exe in Program Files that standard users cannot modify.</translation>
+    </message>
+    <message>
+        <location line="-249"/>
+        <source>
+
+Для удаления этой системной записи Windows запросит права администратора. Запись не будет помещена в карантин.</source>
+        <translation>
+
+Windows will request administrator access to remove this system-wide entry. The entry will not be quarantined.</translation>
+    </message>
+    <message>
+        <location line="-176"/>
+        <location line="+140"/>
+        <source>Права администратора</source>
+        <translation>Administrator access</translation>
+    </message>
+    <message>
+        <location line="-139"/>
+        <source>%1 системную запись «%2»?
+
+Расположение: %3
+
+Права администратора нужны только для этой операции.</source>
+        <translation>%1 the system-wide entry “%2”?
+
+Location: %3
+
+Only this operation needs administrator access.</translation>
+    </message>
+    <message>
+        <location line="+400"/>
+        <source>Пропущено: системные записи изменяются только по одной.</source>
+        <translation>Skipped: system-wide entries can only be changed one at a time.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Запрос повышения прав отменён. Запись не изменена.</source>
+        <translation>The administrator prompt was cancelled. The entry was not changed.</translation>
+    </message>
+    <message>
+        <location line="+72"/>
+        <source>Планировщик заданий</source>
+        <translation>Task Scheduler</translation>
+    </message>
+    <message>
+        <location line="-765"/>
+        <source>Учётная запись</source>
+        <translation>Account</translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>Подробности…</source>
+        <translation>Details…</translation>
+    </message>
+    <message>
+        <location line="+456"/>
+        <source>Ход операции с автозагрузкой</source>
+        <translation>Startup operation progress</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Остановить</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <location line="-384"/>
+        <source>Остановка после текущей записи…</source>
+        <translation>Stopping after the current entry…</translation>
+    </message>
+    <message>
+        <location line="+347"/>
+        <source>Удалить проверенные записи из автозагрузки? Сами программы не будут удалены.
+
+%1
+
+Полный список записей можно раскрыть в подробностях.</source>
+        <translation>Remove the checked entries from startup? The programs themselves will not be removed.
+
+%1
+
+Open the details to see the full list of entries.</translation>
+    </message>
+    <message>
+        <location line="+123"/>
+        <source>Проверка остановлена. Ни одна запись не удалена.</source>
+        <translation>Check stopped. No entries were removed.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Операция остановлена. Уже выполненные изменения сохранены. %1</source>
+        <translation>Operation stopped. Changes already made were kept. %1</translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Готово к удалению: %1. Пропущено: %2. Ошибок: %3.</source>
+        <translation>Ready to remove: %1. Skipped: %2. Failed: %3.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Выполнено: %1. Пропущено: %2. Ошибок: %3.</source>
+        <translation>Completed: %1. Skipped: %2. Failed: %3.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>%1 — %2
+Расположение: %3</source>
+        <translation>%1 — %2
+Location: %3</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Пропущено: действие недоступно для этой записи.</source>
+        <translation>Skipped: this action is not available for the entry.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Пропущено: нужное состояние уже установлено.</source>
+        <translation>Skipped: already in the requested state.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Пропущено после остановки операции.</source>
+        <translation>Skipped after the operation was stopped.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Выполнено</source>
+        <translation>Completed</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Готова к удалению</source>
+        <translation>Ready to remove</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Результат операции</source>
+        <translation>Operation result</translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>. Выбрано: %1</source>
+        <translation>. Selected: %1</translation>
+    </message>
+    <message>
+        <location line="-704"/>
+        <location line="+226"/>
+        <source>Включить</source>
+        <translation>Enable</translation>
+    </message>
+    <message>
+        <location line="-223"/>
+        <location line="+223"/>
+        <source>Отключить</source>
+        <translation>Disable</translation>
+    </message>
+    <message>
+        <location line="-198"/>
+        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи изменяются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</source>
+        <translation>Use Ctrl or Shift to select multiple entries. System-wide entries are changed one at a time with a UAC prompt. RunOnce and scheduled tasks are read-only.</translation>
+    </message>
+    <message>
+        <location line="+193"/>
+        <source>Изменение состояния автозагрузки…</source>
+        <translation>Changing startup status…</translation>
+    </message>
+    <message>
+        <location line="+317"/>
+        <source>Запись включена. Настройка действует при следующем входе.</source>
+        <translation>Entry enabled. The change takes effect at the next sign-in.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Запись отключена. Настройка действует при следующем входе.</source>
+        <translation>Entry disabled. The change takes effect at the next sign-in.</translation>
+    </message>
+    <message>
+        <location line="+100"/>
+        <source>Запись изменилась вне ElectroClean. Обновите список и повторите попытку.</source>
+        <translation>The entry changed outside ElectroClean. Refresh the list and try again.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Эта запись доступна только для просмотра.</source>
+        <translation>This entry is read-only.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Недостаточно прав для изменения автозагрузки.</source>
+        <translation>Insufficient permissions to change startup entries.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Не удалось выполнить операцию с записью автозагрузки.</source>
+        <translation>Could not complete the startup operation.</translation>
+    </message>
+    <message>
+        <location line="-653"/>
+        <source>Добавить…</source>
+        <translation>Add…</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Удалить…</source>
+        <translation>Remove…</translation>
+    </message>
+    <message>
+        <location line="+235"/>
+        <source>Добавление записи автозагрузки</source>
+        <translation>Add startup entry</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Обзор…</source>
+        <translation>Browse…</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Реестр (Run)</source>
+        <translation>Registry (Run)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Ярлык в папке автозагрузки</source>
+        <translation>Shortcut in the Startup folder</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Имя:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Программа (.exe):</source>
+        <translation>Program (.exe):</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Аргументы (необязательно):</source>
+        <translation>Arguments (optional):</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Источник:</source>
+        <translation>Source:</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Запись создаётся для текущего пользователя. Для Run действует ограничение Windows на длину команды.</source>
+        <translation>The entry is created for the current user. Windows limits the length of Run commands.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Добавить</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Выберите программу</source>
+        <translation>Select a program</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Программы Windows (*.exe)</source>
+        <translation>Windows programs (*.exe)</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>Добавление записи…</source>
+        <translation>Adding entry…</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Проверка записей перед удалением…</source>
+        <translation>Checking entries before removal…</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Удаление записей автозагрузки</source>
+        <translation>Remove startup entries</translation>
+    </message>
+    <message>
+        <location line="-14"/>
+        <source>Удалить запись «%1» из автозагрузки?
+
+Расположение: %2
+
+Сама программа не будет удалена.</source>
+        <translation>Remove “%1” from startup?
+
+Location: %2
+
+The program itself will not be removed.</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Удалить</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Удаление записей…</source>
+        <translation>Removing entries…</translation>
+    </message>
+    <message>
+        <location line="+74"/>
+        <source>Запись добавлена в автозагрузку.</source>
+        <translation>Entry added to startup.</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Запись удалена из автозагрузки.</source>
+        <translation>Entry removed from startup.</translation>
+    </message>
+    <message>
+        <location line="+112"/>
+        <source>Запись с таким именем уже есть в выбранном источнике. Она не изменена.</source>
+        <translation>An entry with that name already exists in the selected source. It was not changed.</translation>
+    </message>
+    <message>
+        <location line="-305"/>
+        <location line="+307"/>
+        <source>Проверьте имя, путь к локальному файлу .exe и длину команды.</source>
+        <translation>Check the name, local .exe path, and command length.</translation>
+    </message>
+    <message>
+        <location line="-708"/>
+        <source>Автозагрузка</source>
+        <translation>Startup</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Поиск по имени, команде, расположению или учётной записи</source>
+        <translation>Search by name, command, location, or account</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Имя</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Источник</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Состояние</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Цель</source>
+        <translation>Target</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Команда</source>
+        <translation>Command</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Расположение</source>
+        <translation>Location</translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <location line="+103"/>
+        <source>Ход чтения автозагрузки</source>
+        <translation>Startup scan progress</translation>
+    </message>
+    <message>
+        <location line="-87"/>
+        <source>Обновить</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+82"/>
+        <source>Отменить чтение</source>
+        <translation>Cancel scan</translation>
+    </message>
+    <message>
+        <location line="-33"/>
+        <source>Отмена чтения…</source>
+        <translation>Cancelling scan…</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Чтение записей автозагрузки…</source>
+        <translation>Reading startup entries…</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>(По умолчанию)</source>
+        <translation>(Default)</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Не удалось полностью прочитать: %1</source>
+        <translation>Could not fully read: %1</translation>
+    </message>
+    <message>
+        <location line="+123"/>
+        <source>Общая папка автозагрузки</source>
+        <translation>Common Startup folder</translation>
+    </message>
+    <message>
+        <location line="+93"/>
+        <source>Добавить ярлык «%1» в общую папку автозагрузки?
+
+Команда: &quot;%2&quot; %3
+
+Ярлык создаётся для всех пользователей компьютера. Windows запросит права администратора только для добавления ярлыка.</source>
+        <translation>Add the shortcut &quot;%1&quot; to the common Startup folder?
+
+Command: &quot;%2&quot; %3
+
+The shortcut is created for every user of this computer. Windows asks for administrator permission only to add the shortcut.</translation>
+    </message>
+    <message>
+        <location line="+143"/>
+        <source>Результат пока неизвестен. Список обновлён для проверки фактического состояния.</source>
+        <translation>The result is not known yet. The list was refreshed so you can check the actual state.</translation>
+    </message>
+    <message>
+        <location line="+153"/>
+        <source>Результат пока неизвестен. Обновите список и проверьте фактическое состояние.</source>
+        <translation>The result is not known yet. Refresh the list and check the actual state.</translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>Показано: %1 из %2</source>
+        <translation>Showing %1 of %2</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Чтение отменено. %1</source>
+        <translation>Scan cancelled. %1</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Папка автозагрузки</source>
+        <translation>Startup folder</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Включено</source>
+        <translation>Enabled</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Отключено</source>
+        <translation>Disabled</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Неизвестно</source>
+        <translation>Unknown</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Найдена</source>
+        <translation>Found</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Не найдена</source>
+        <translation>Missing</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Не проверена</source>
+        <translation>Not checked</translation>
+    </message>
+</context>
+<context>
     <name>electroclean::UninstallRunner</name>
     <message>
         <location filename="../src/core/uninstallrunner.cpp" line="+50"/>
@@ -1408,402 +1927,6 @@ A dry run changes nothing.</translation>
         <location line="+1"/>
         <source>Штатный деинсталлятор завершился с кодом %1.</source>
         <translation>The vendor uninstaller exited with code %1.</translation>
-    </message>
-</context>
-<context>
-    <name>electroclean::StartupDialog</name>
-    <message>
-        <source>Реестр (Run для всех пользователей)</source>
-        <translation>Registry (Run for all users)</translation>
-    </message>
-    <message>
-        <source>Для всех пользователей: выберите .exe из Program Files. Аргументы недоступны; Windows запросит права администратора.</source>
-        <translation>For all users: choose an .exe from Program Files. Arguments are not supported; Windows will request administrator access.</translation>
-    </message>
-    <message>
-        <source>Добавить системную запись «%1»?
-
-Программа: %2
-
-Запись создаётся для всех пользователей компьютера. Windows запросит права администратора только для добавления записи.</source>
-        <translation>Add the system-wide entry “%1”?
-
-Program: %2
-
-The entry is created for all users of this computer. Windows will request administrator access only for this operation.</translation>
-    </message>
-    <message>
-        <source>Данные для добавления изменились. Проверьте выбранный файл и повторите попытку.</source>
-        <translation>The data changed before the entry could be added. Check the selected file and try again.</translation>
-    </message>
-    <message>
-        <source>Для системной автозагрузки нужен локальный .exe из Program Files, недоступный для записи обычным пользователям.</source>
-        <translation>System-wide startup requires a local .exe in Program Files that standard users cannot modify.</translation>
-    </message>
-    <message>
-        <source>
-
-Для удаления этой системной записи Windows запросит права администратора. Запись не будет помещена в карантин.</source>
-        <translation>
-
-Windows will request administrator access to remove this system-wide entry. The entry will not be quarantined.</translation>
-    </message>
-    <message>
-        <source>Права администратора</source>
-        <translation>Administrator access</translation>
-    </message>
-    <message>
-        <source>%1 системную запись «%2»?
-
-Расположение: %3
-
-Права администратора нужны только для этой операции.</source>
-        <translation>%1 the system-wide entry “%2”?
-
-Location: %3
-
-Only this operation needs administrator access.</translation>
-    </message>
-    <message>
-        <source>Пропущено: системные записи изменяются только по одной.</source>
-        <translation>Skipped: system-wide entries can only be changed one at a time.</translation>
-    </message>
-    <message>
-        <source>Запрос повышения прав отменён. Запись не изменена.</source>
-        <translation>The administrator prompt was cancelled. The entry was not changed.</translation>
-    </message>
-    <message>
-        <source>Планировщик заданий</source>
-        <translation>Task Scheduler</translation>
-    </message>
-    <message>
-        <source>Учётная запись</source>
-        <translation>Account</translation>
-    </message>
-    <message>
-        <source>Подробности…</source>
-        <translation>Details…</translation>
-    </message>
-    <message>
-        <source>Ход операции с автозагрузкой</source>
-        <translation>Startup operation progress</translation>
-    </message>
-    <message>
-        <source>Остановить</source>
-        <translation>Stop</translation>
-    </message>
-    <message>
-        <source>Остановка после текущей записи…</source>
-        <translation>Stopping after the current entry…</translation>
-    </message>
-    <message>
-        <source>Удалить проверенные записи из автозагрузки? Сами программы не будут удалены.
-
-%1
-
-Полный список записей можно раскрыть в подробностях.</source>
-        <translation>Remove the checked entries from startup? The programs themselves will not be removed.
-
-%1
-
-Open the details to see the full list of entries.</translation>
-    </message>
-    <message>
-        <source>Проверка остановлена. Ни одна запись не удалена.</source>
-        <translation>Check stopped. No entries were removed.</translation>
-    </message>
-    <message>
-        <source>Операция остановлена. Уже выполненные изменения сохранены. %1</source>
-        <translation>Operation stopped. Changes already made were kept. %1</translation>
-    </message>
-    <message>
-        <source>Готово к удалению: %1. Пропущено: %2. Ошибок: %3.</source>
-        <translation>Ready to remove: %1. Skipped: %2. Failed: %3.</translation>
-    </message>
-    <message>
-        <source>Выполнено: %1. Пропущено: %2. Ошибок: %3.</source>
-        <translation>Completed: %1. Skipped: %2. Failed: %3.</translation>
-    </message>
-    <message>
-        <source>%1 — %2
-Расположение: %3</source>
-        <translation>%1 — %2
-Location: %3</translation>
-    </message>
-    <message>
-        <source>Пропущено: действие недоступно для этой записи.</source>
-        <translation>Skipped: this action is not available for the entry.</translation>
-    </message>
-    <message>
-        <source>Пропущено: нужное состояние уже установлено.</source>
-        <translation>Skipped: already in the requested state.</translation>
-    </message>
-    <message>
-        <source>Пропущено после остановки операции.</source>
-        <translation>Skipped after the operation was stopped.</translation>
-    </message>
-    <message>
-        <source>Выполнено</source>
-        <translation>Completed</translation>
-    </message>
-    <message>
-        <source>Готова к удалению</source>
-        <translation>Ready to remove</translation>
-    </message>
-    <message>
-        <source>Результат операции</source>
-        <translation>Operation result</translation>
-    </message>
-    <message>
-        <source>. Выбрано: %1</source>
-        <translation>. Selected: %1</translation>
-    </message>
-    <message>
-        <source>Включить</source>
-        <translation>Enable</translation>
-    </message>
-    <message>
-        <source>Отключить</source>
-        <translation>Disable</translation>
-    </message>
-    <message>
-        <source>Выделяйте несколько записей с Ctrl или Shift. Системные записи изменяются по одной с запросом UAC. RunOnce и задания планировщика доступны только для просмотра.</source>
-        <translation>Use Ctrl or Shift to select multiple entries. System-wide entries are changed one at a time with a UAC prompt. RunOnce and scheduled tasks are read-only.</translation>
-    </message>
-    <message>
-        <source>Изменение состояния автозагрузки…</source>
-        <translation>Changing startup status…</translation>
-    </message>
-    <message>
-        <source>Запись включена. Настройка действует при следующем входе.</source>
-        <translation>Entry enabled. The change takes effect at the next sign-in.</translation>
-    </message>
-    <message>
-        <source>Запись отключена. Настройка действует при следующем входе.</source>
-        <translation>Entry disabled. The change takes effect at the next sign-in.</translation>
-    </message>
-    <message>
-        <source>Запись изменилась вне ElectroClean. Обновите список и повторите попытку.</source>
-        <translation>The entry changed outside ElectroClean. Refresh the list and try again.</translation>
-    </message>
-    <message>
-        <source>Эта запись доступна только для просмотра.</source>
-        <translation>This entry is read-only.</translation>
-    </message>
-    <message>
-        <source>Недостаточно прав для изменения автозагрузки.</source>
-        <translation>Insufficient permissions to change startup entries.</translation>
-    </message>
-    <message>
-        <source>Не удалось выполнить операцию с записью автозагрузки.</source>
-        <translation>Could not complete the startup operation.</translation>
-    </message>
-    <message>
-        <source>Добавить…</source>
-        <translation>Add…</translation>
-    </message>
-    <message>
-        <source>Удалить…</source>
-        <translation>Remove…</translation>
-    </message>
-    <message>
-        <source>Добавление записи автозагрузки</source>
-        <translation>Add startup entry</translation>
-    </message>
-    <message>
-        <source>Обзор…</source>
-        <translation>Browse…</translation>
-    </message>
-    <message>
-        <source>Реестр (Run)</source>
-        <translation>Registry (Run)</translation>
-    </message>
-    <message>
-        <source>Ярлык в папке автозагрузки</source>
-        <translation>Shortcut in the Startup folder</translation>
-    </message>
-    <message>
-        <source>Имя:</source>
-        <translation>Name:</translation>
-    </message>
-    <message>
-        <source>Программа (.exe):</source>
-        <translation>Program (.exe):</translation>
-    </message>
-    <message>
-        <source>Аргументы (необязательно):</source>
-        <translation>Arguments (optional):</translation>
-    </message>
-    <message>
-        <source>Источник:</source>
-        <translation>Source:</translation>
-    </message>
-    <message>
-        <source>Запись создаётся для текущего пользователя. Для Run действует ограничение Windows на длину команды.</source>
-        <translation>The entry is created for the current user. Windows limits the length of Run commands.</translation>
-    </message>
-    <message>
-        <source>Добавить</source>
-        <translation>Add</translation>
-    </message>
-    <message>
-        <source>Выберите программу</source>
-        <translation>Select a program</translation>
-    </message>
-    <message>
-        <source>Программы Windows (*.exe)</source>
-        <translation>Windows programs (*.exe)</translation>
-    </message>
-    <message>
-        <source>Добавление записи…</source>
-        <translation>Adding entry…</translation>
-    </message>
-    <message>
-        <source>Проверка записей перед удалением…</source>
-        <translation>Checking entries before removal…</translation>
-    </message>
-    <message>
-        <source>Удаление записей автозагрузки</source>
-        <translation>Remove startup entries</translation>
-    </message>
-    <message>
-        <source>Удалить запись «%1» из автозагрузки?
-
-Расположение: %2
-
-Сама программа не будет удалена.</source>
-        <translation>Remove “%1” from startup?
-
-Location: %2
-
-The program itself will not be removed.</translation>
-    </message>
-    <message>
-        <source>Удалить</source>
-        <translation>Remove</translation>
-    </message>
-    <message>
-        <source>Удаление записей…</source>
-        <translation>Removing entries…</translation>
-    </message>
-    <message>
-        <source>Запись добавлена в автозагрузку.</source>
-        <translation>Entry added to startup.</translation>
-    </message>
-    <message>
-        <source>Запись удалена из автозагрузки.</source>
-        <translation>Entry removed from startup.</translation>
-    </message>
-    <message>
-        <source>Запись с таким именем уже есть в выбранном источнике. Она не изменена.</source>
-        <translation>An entry with that name already exists in the selected source. It was not changed.</translation>
-    </message>
-    <message>
-        <source>Проверьте имя, путь к локальному файлу .exe и длину команды.</source>
-        <translation>Check the name, local .exe path, and command length.</translation>
-    </message>
-    <message>
-        <source>Автозагрузка</source>
-        <translation>Startup</translation>
-    </message>
-    <message>
-        <source>Поиск по имени, команде, расположению или учётной записи</source>
-        <translation>Search by name, command, location, or account</translation>
-    </message>
-    <message>
-        <source>Имя</source>
-        <translation>Name</translation>
-    </message>
-    <message>
-        <source>Источник</source>
-        <translation>Source</translation>
-    </message>
-    <message>
-        <source>Состояние</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <source>Цель</source>
-        <translation>Target</translation>
-    </message>
-    <message>
-        <source>Команда</source>
-        <translation>Command</translation>
-    </message>
-    <message>
-        <source>Расположение</source>
-        <translation>Location</translation>
-    </message>
-    <message>
-        <source>Ход чтения автозагрузки</source>
-        <translation>Startup scan progress</translation>
-    </message>
-    <message>
-        <source>Обновить</source>
-        <translation>Refresh</translation>
-    </message>
-    <message>
-        <source>Отменить чтение</source>
-        <translation>Cancel scan</translation>
-    </message>
-    <message>
-        <source>Отмена чтения…</source>
-        <translation>Cancelling scan…</translation>
-    </message>
-    <message>
-        <source>Чтение записей автозагрузки…</source>
-        <translation>Reading startup entries…</translation>
-    </message>
-    <message>
-        <source>(По умолчанию)</source>
-        <translation>(Default)</translation>
-    </message>
-    <message>
-        <source>Не удалось полностью прочитать: %1</source>
-        <translation>Could not fully read: %1</translation>
-    </message>
-    <message>
-        <source>Показано: %1 из %2</source>
-        <translation>Showing %1 of %2</translation>
-    </message>
-    <message>
-        <source>Чтение отменено. %1</source>
-        <translation>Scan cancelled. %1</translation>
-    </message>
-    <message>
-        <source>Папка автозагрузки</source>
-        <translation>Startup folder</translation>
-    </message>
-    <message>
-        <source>Включено</source>
-        <translation>Enabled</translation>
-    </message>
-    <message>
-        <source>Отключено</source>
-        <translation>Disabled</translation>
-    </message>
-    <message>
-        <source>Неизвестно</source>
-        <translation>Unknown</translation>
-    </message>
-    <message>
-        <source>Найдена</source>
-        <translation>Found</translation>
-    </message>
-    <message>
-        <source>Не найдена</source>
-        <translation>Missing</translation>
-    </message>
-    <message>
-        <source>Не проверена</source>
-        <translation>Not checked</translation>
-    </message>
-</context>
-<context>
-    <name>WindowsStartupManager</name>
-    <message>
-        <source>Планировщик заданий</source>
-        <translation>Task Scheduler</translation>
     </message>
 </context>
 </TS>
