@@ -407,14 +407,15 @@ void StartupDialog::showAddForm()
     updateButton();
     form.resize(560, form.sizeHint().height());
 
-    const auto validShortcutName = [](const QString &name) {
+    const auto validShortcutName = [](const QString &shortcutName) {
         const QString invalid = QStringLiteral("<>\"|?*:/\\");
-        if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..") ||
-            name.endsWith(u'.') || name.endsWith(u' ') ||
-            std::any_of(name.cbegin(), name.cend(),
+        if (shortcutName.isEmpty() || shortcutName == QLatin1String(".") ||
+            shortcutName == QLatin1String("..") || shortcutName.endsWith(u'.') ||
+            shortcutName.endsWith(u' ') ||
+            std::any_of(shortcutName.cbegin(), shortcutName.cend(),
                         [&invalid](QChar c) { return c.unicode() < 32 || invalid.contains(c); }))
             return false;
-        const QString base = name.section(u'.', 0, 0).trimmed().toUpper();
+        const QString base = shortcutName.section(u'.', 0, 0).trimmed().toUpper();
         if (base == QLatin1String("CON") || base == QLatin1String("PRN") ||
             base == QLatin1String("AUX") || base == QLatin1String("NUL") ||
             base == QLatin1String("CONIN$") || base == QLatin1String("CONOUT$"))
