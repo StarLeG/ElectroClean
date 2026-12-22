@@ -16,6 +16,7 @@ namespace {
 constexpr wchar_t digits[] = L"0123456789abcdef";
 constexpr std::size_t maxNameLength = 1024;
 constexpr std::size_t maxExecutableLength = 259;
+constexpr std::size_t maxShortcutArguments = 1023;
 constexpr std::size_t revisionSize = 64;
 static_assert(sizeof(wchar_t) == 2);
 
@@ -41,8 +42,9 @@ int nibble(wchar_t value)
 std::optional<std::wstring> decodeUtf16(std::wstring_view encoded, std::size_t limit)
 {
     constexpr std::size_t charsPerUnit = 2 * sizeof(wchar_t);
-    if (encoded.empty() || encoded.size() > limit * charsPerUnit ||
-        encoded.size() % charsPerUnit != 0)
+    if (encoded.empty())
+        return std::wstring{};
+    if (encoded.size() > limit * charsPerUnit || encoded.size() % charsPerUnit != 0)
         return std::nullopt;
     std::wstring text(encoded.size() / charsPerUnit, L'\0');
     auto *bytes = reinterpret_cast<unsigned char *>(text.data());
@@ -54,6 +56,13 @@ std::optional<std::wstring> decodeUtf16(std::wstring_view encoded, std::size_t l
         bytes[i / 2] = static_cast<unsigned char>((hi << 4) | lo);
     }
     return text;
+}
+
+bool validShortcutArguments(std::wstring_view arguments)
+{
+    return arguments.size() <= maxShortcutArguments &&
+           std::none_of(arguments.begin(), arguments.end(),
+                        [](wchar_t c) { return c == L'\0' || c == L'\r' || c == L'\n'; });
 }
 
 bool validRevision(std::wstring_view revision)
@@ -177,9 +186,15 @@ bool validRequest(const Request &request)
     if (!validName(request.source, request.name) || !validRevision(request.revision) ||
         actionToken(request.action).empty())
         return false;
-    if (request.action == Action::Add)
-        return request.source == Source::Run64 && validExecutablePath(request.executable);
-    return request.executable.empty() &&
+    if (request.action == Action::Add) {
+        if (request.source == Source::Run64)
+            return request.arguments.empty() && validExecutablePath(request.executable);
+        if (request.source == Source::CommonFolder)
+            return validExecutablePath(request.executable) &&
+                   validShortcutArguments(request.arguments);
+        return false;
+    }
+    return request.executable.empty() && request.arguments.empty() &&
            (request.action != Action::Remove || request.source != Source::CommonFolder ||
             isShortcut(request.name));
 }
@@ -201,13 +216,19 @@ std::wstring encodeArguments(const Request &request)
         arguments += L' ';
         arguments += hex(reinterpret_cast<const unsigned char *>(request.executable.data()),
                          request.executable.size() * sizeof(wchar_t));
+        if (request.source == Source::CommonFolder) {
+            arguments += L' ';
+            arguments += hex(reinterpret_cast<const unsigned char *>(request.arguments.data()),
+                             request.arguments.size() * sizeof(wchar_t));
+        }
     }
     return arguments;
 }
 
-std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_view encodedName,
-                                       std::wstring_view revision, std::wstring_view action,
-                                       std::wstring_view encodedExecutable)
+std::optional<Request> decodeFields(std::wstring_view source, std::wstring_view encodedName,
+                                    std::wstring_view revision, std::wstring_view action,
+                                    std::wstring_view encodedExecutable, bool argumentsPresent,
+                                    std::wstring_view encodedArguments)
 {
     Source kind;
     if (source == sourceToken(Source::Run64))
@@ -242,12 +263,40 @@ std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_vi
         if (!executable)
             return std::nullopt;
         request.executable = std::move(*executable);
-    } else if (!encodedExecutable.empty()) {
+        if (kind == Source::CommonFolder) {
+            // Пустые аргументы ярлыка допустимы, но поле обязательно: без него
+            // запрос общей папки неотличим от добавления в системный Run.
+            if (!argumentsPresent)
+                return std::nullopt;
+            auto shortcutArguments = decodeUtf16(encodedArguments, maxShortcutArguments);
+            if (!shortcutArguments)
+                return std::nullopt;
+            request.arguments = std::move(*shortcutArguments);
+        } else if (argumentsPresent) {
+            return std::nullopt;
+        }
+    } else if (!encodedExecutable.empty() || argumentsPresent) {
         return std::nullopt;
     }
     if (!validRequest(request))
         return std::nullopt;
     return request;
+}
+
+std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_view encodedName,
+                                       std::wstring_view revision, std::wstring_view action,
+                                       std::wstring_view encodedExecutable)
+{
+    return decodeFields(source, encodedName, revision, action, encodedExecutable, false, {});
+}
+
+std::optional<Request> decodeArguments(std::wstring_view source, std::wstring_view encodedName,
+                                       std::wstring_view revision, std::wstring_view action,
+                                       std::wstring_view encodedExecutable,
+                                       std::wstring_view encodedArguments)
+{
+    return decodeFields(source, encodedName, revision, action, encodedExecutable, true,
+                        encodedArguments);
 }
 
 std::wstring registryRevision(std::uint32_t type, const void *value, std::uint32_t size)

@@ -131,6 +131,7 @@ class SystemStartupRequestTest : public QObject
 
 private slots:
     void encodesNameWithoutInjectingArguments();
+    void encodesShortcutArgumentsSeparately();
     void rejectsUnsupportedRequests();
     void validatesFileNamesBeforeOpeningCommonStartup();
     void acceptsOnlyExecutablePathsForSystemAddition();
@@ -169,6 +170,29 @@ void SystemStartupRequestTest::encodesNameWithoutInjectingArguments()
     QCOMPARE(QString::fromStdWString(decoded->revision),
              QString::fromStdWString(original.revision));
     QCOMPARE(decoded->action, original.action);
+}
+
+void SystemStartupRequestTest::encodesShortcutArgumentsSeparately()
+{
+    const std::wstring revision(64, L'a');
+    startup::Request request{startup::Source::CommonFolder,
+                             L"Example",
+                             revision,
+                             startup::Action::Add,
+                             L"C:\\Program Files\\Example\\App.exe",
+                             L"--profile \"Work\""};
+    const auto parts = QString::fromStdWString(startup::encodeArguments(request)).split(u' ');
+    QCOMPARE(parts.size(), 6);
+    const auto decoded = startup::decodeArguments(
+        parts.at(0).toStdWString(), parts.at(1).toStdWString(), parts.at(2).toStdWString(),
+        parts.at(3).toStdWString(), parts.at(4).toStdWString(), parts.at(5).toStdWString());
+    QVERIFY(decoded);
+    QCOMPARE(decoded->source, startup::Source::CommonFolder);
+    QCOMPARE(QString::fromStdWString(decoded->arguments), QStringLiteral("--profile \"Work\""));
+    QVERIFY(!startup::decodeArguments(L"common-folder", parts.at(1).toStdWString(), revision,
+                                      L"add", parts.at(4).toStdWString()));
+    QVERIFY(!startup::decodeArguments(L"run64", parts.at(1).toStdWString(), revision, L"add",
+                                      parts.at(4).toStdWString(), parts.at(5).toStdWString()));
 }
 
 void SystemStartupRequestTest::rejectsUnsupportedRequests()
