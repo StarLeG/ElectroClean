@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "systemstartuprequest.h"
 #include "windowsstartupmanager.h"
 
 #include <algorithm>
@@ -13,6 +14,10 @@
 #include <qt_windows.h>
 
 using namespace electroclean;
+
+namespace electroclean {
+extern StartupChangeResult (*g_systemLaunch)(const systemstartup::Request &);
+}
 
 namespace {
 
@@ -44,6 +49,16 @@ bool createFile(const QString &path)
     return file.open(QIODevice::WriteOnly);
 }
 
+systemstartup::Request g_capturedRequest{};
+int g_launchCount = 0;
+
+StartupChangeResult captureSystemLaunch(const systemstartup::Request &request)
+{
+    g_capturedRequest = request;
+    ++g_launchCount;
+    return StartupChangeResult::Applied;
+}
+
 } // namespace
 
 class WindowsStartupManagerTest : public QObject
@@ -62,19 +77,23 @@ private slots:
     void addsAndRemovesOnlyTheSelectedRunValue();
     void addsShortcutAndDeletesOnlyUnchangedShortcuts();
     void rejectsUnsafeSystemStartupEntriesBeforeElevation();
+    void preparesSystemShortcutRequestWithoutElevation();
 
 private:
     QString m_root;
+    StartupChangeResult (*m_systemLaunch)(const systemstartup::Request &) = nullptr;
 };
 
 void WindowsStartupManagerTest::init()
 {
     m_root = QStringLiteral("Software\\ElectroCleanTest\\Startup-") +
              QUuid::createUuid().toString(QUuid::WithoutBraces);
+    m_systemLaunch = g_systemLaunch;
 }
 
 void WindowsStartupManagerTest::cleanup()
 {
+    g_systemLaunch = m_systemLaunch;
     const auto result = RegDeleteTreeW(HKEY_CURRENT_USER, m_root.toStdWString().c_str());
     QVERIFY(result == ERROR_SUCCESS || result == ERROR_FILE_NOT_FOUND);
 }
@@ -454,9 +473,39 @@ void WindowsStartupManagerTest::rejectsUnsafeSystemStartupEntriesBeforeElevation
     entry.executable =
         QStringLiteral("C:/Program Files/") + QString(260, u'A') + QStringLiteral(".exe");
     QCOMPARE(manager.add(entry), StartupChangeResult::UnsafeExecutable);
-    entry.source = StartupSource::Folder;
-    entry.executable = outside;
-    QCOMPARE(manager.add(entry), StartupChangeResult::InvalidInput);
+}
+
+void WindowsStartupManagerTest::preparesSystemShortcutRequestWithoutElevation()
+{
+    WindowsStartupManager denied({}, {});
+    NewStartupEntry shortcut{QStringLiteral("Example"), QString{}, QStringLiteral("--safe"),
+                             StartupSource::Folder, true};
+    QCOMPARE(denied.add(shortcut), StartupChangeResult::ReadOnly);
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString executable = QDir(directory.path()).filePath(QStringLiteral("App.exe"));
+    QVERIFY(createFile(executable));
+    shortcut.executable = executable;
+    g_launchCount = 0;
+    g_systemLaunch = &captureSystemLaunch;
+    WindowsStartupManager manager;
+    QCOMPARE(manager.add(shortcut), StartupChangeResult::Applied);
+    QCOMPARE(g_launchCount, 1);
+    QCOMPARE(g_capturedRequest.source, systemstartup::Source::CommonFolder);
+    QCOMPARE(QString::fromStdWString(g_capturedRequest.name), QStringLiteral("Example"));
+    QCOMPARE(QString::fromStdWString(g_capturedRequest.executable),
+             QDir::toNativeSeparators(executable));
+    QCOMPARE(QString::fromStdWString(g_capturedRequest.arguments), QStringLiteral("--safe"));
+    QCOMPARE(g_capturedRequest.action, systemstartup::Action::Add);
+
+    shortcut.executable = QDir(directory.path()).filePath(QStringLiteral("App.cmd"));
+    QVERIFY(createFile(shortcut.executable));
+    QCOMPARE(manager.add(shortcut), StartupChangeResult::InvalidInput);
+    shortcut.executable = executable;
+    shortcut.arguments = QStringLiteral("--broken\nline");
+    QCOMPARE(manager.add(shortcut), StartupChangeResult::InvalidInput);
+    QCOMPARE(g_launchCount, 1);
 }
 
 QTEST_GUILESS_MAIN(WindowsStartupManagerTest)

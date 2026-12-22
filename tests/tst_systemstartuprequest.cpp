@@ -21,6 +21,8 @@
 #include <QtTest>
 #include <qt_windows.h>
 #include <sddl.h>
+#include <shobjidl.h>
+#include <wrl/client.h>
 
 namespace startup = electroclean::systemstartup;
 Q_DECLARE_METATYPE(startup::Source)
@@ -132,6 +134,7 @@ class SystemStartupRequestTest : public QObject
 private slots:
     void encodesNameWithoutInjectingArguments();
     void encodesShortcutArgumentsSeparately();
+    void createsShortcutWithoutReplacingExisting();
     void rejectsUnsupportedRequests();
     void validatesFileNamesBeforeOpeningCommonStartup();
     void acceptsOnlyExecutablePathsForSystemAddition();
@@ -193,6 +196,47 @@ void SystemStartupRequestTest::encodesShortcutArgumentsSeparately()
                                       L"add", parts.at(4).toStdWString()));
     QVERIFY(!startup::decodeArguments(L"run64", parts.at(1).toStdWString(), revision, L"add",
                                       parts.at(4).toStdWString(), parts.at(5).toStdWString()));
+}
+
+void SystemStartupRequestTest::createsShortcutWithoutReplacingExisting()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto executable = directory.filePath(QStringLiteral("App.exe"));
+    QVERIFY(writeFile(executable, QByteArrayLiteral("example")));
+    const auto folder = QDir::toNativeSeparators(directory.filePath(QStringLiteral("startup")));
+    QVERIFY(QDir().mkpath(folder));
+    startup::Request request{startup::Source::CommonFolder,
+                             L"Example",
+                             shortcutRevision(executable),
+                             startup::Action::Add,
+                             QDir::toNativeSeparators(executable).toStdWString(),
+                             L"--safe"};
+    QCOMPARE(startup::addTrustedShortcut(request, folder.toStdWString()), startup::Result::Applied);
+    const QString shortcut = folder + QStringLiteral("\\Example.lnk");
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    QVERIFY(SUCCEEDED(com));
+    Microsoft::WRL::ComPtr<IShellLinkW> link;
+    Microsoft::WRL::ComPtr<IPersistFile> file;
+    QVERIFY(SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
+                                       IID_PPV_ARGS(link.GetAddressOf()))));
+    QVERIFY(SUCCEEDED(link.As(&file)));
+    QVERIFY(SUCCEEDED(file->Load(shortcut.toStdWString().c_str(), STGM_READ)));
+    wchar_t path[MAX_PATH]{};
+    wchar_t arguments[1024]{};
+    wchar_t workingDirectory[MAX_PATH]{};
+    WIN32_FIND_DATAW ignored{};
+    QVERIFY(SUCCEEDED(link->GetPath(path, MAX_PATH, &ignored, SLGP_RAWPATH)));
+    QVERIFY(SUCCEEDED(link->GetArguments(arguments, 1024)));
+    QVERIFY(SUCCEEDED(link->GetWorkingDirectory(workingDirectory, MAX_PATH)));
+    QCOMPARE(QString::fromWCharArray(path), QDir::toNativeSeparators(executable));
+    QCOMPARE(QString::fromWCharArray(arguments), QStringLiteral("--safe"));
+    QCOMPARE(QString::fromWCharArray(workingDirectory),
+             QFileInfo(executable).dir().absolutePath().replace(u'/', u'\\'));
+    QCOMPARE(startup::addTrustedShortcut(request, folder.toStdWString()),
+             startup::Result::AlreadyExists);
+    QVERIFY(QFileInfo::exists(shortcut));
+    CoUninitialize();
 }
 
 void SystemStartupRequestTest::rejectsUnsupportedRequests()

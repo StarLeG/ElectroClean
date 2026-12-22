@@ -17,6 +17,10 @@ Result addVerifiedRunValue(const Request &request, HKEY machineRoot);
 Result addTrustedRunValue(const Request &request, HKEY machineRoot,
                           const std::vector<std::wstring> &programRoots);
 
+// Создаёт ярлык во временном каталоге и переносит его в commonFolder без замены.
+// commonFolder подменяется в тестах; помощник передаёт только общую папку Windows.
+Result addTrustedShortcut(const Request &request, const std::wstring &commonFolder);
+
 } // namespace electroclean::systemstartup
 
 #endif

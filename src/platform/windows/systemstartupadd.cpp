@@ -9,7 +9,11 @@
 
 #include <aclapi.h>
 #include <ktmw32.h>
+#include <objbase.h>
 #include <sddl.h>
+#include <shlobj.h>
+#include <shobjidl.h>
+#include <wrl/client.h>
 
 namespace electroclean::systemstartup {
 namespace {
@@ -205,6 +209,120 @@ Result addTrustedRunValue(const Request &request, HKEY machineRoot,
     std::vector<ObjectHandle> locked;
     const auto result = lockTrustedExecutable(request, programRoots, locked);
     return result == Result::Applied ? addVerifiedRunValue(request, machineRoot) : result;
+}
+
+struct ComApartment
+{
+    ComApartment() : result(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)) {}
+    ~ComApartment()
+    {
+        if (SUCCEEDED(result))
+            CoUninitialize();
+    }
+    ComApartment(const ComApartment &) = delete;
+    ComApartment &operator=(const ComApartment &) = delete;
+    HRESULT result;
+};
+
+// Открывает сам .exe и сверяет его редакцию. В отличие от системного Run,
+// каталог назначения произвольный, поэтому родительские папки не проверяются.
+Result lockShortcutExecutable(const Request &request, std::vector<ObjectHandle> &locked)
+{
+    const auto &path = request.executable;
+    if (GetDriveTypeW(path.substr(0, 3).c_str()) != DRIVE_FIXED)
+        return Result::UnsafeExecutable;
+
+    ObjectHandle file(CreateFileW(
+        path.c_str(), FILE_READ_DATA | FILE_READ_ATTRIBUTES | READ_CONTROL, FILE_SHARE_READ,
+        nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+    if (file.get() == INVALID_HANDLE_VALUE) {
+        const DWORD error = GetLastError();
+        return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND
+                   ? Result::Changed
+                   : Result::UnsafeExecutable;
+    }
+    BY_HANDLE_FILE_INFORMATION info{};
+    if (!GetFileInformationByHandle(file.get(), &info) ||
+        (info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) != 0)
+        return Result::UnsafeExecutable;
+
+    std::wstring actual(32768, L'\0');
+    const DWORD length = GetFinalPathNameByHandleW(
+        file.get(), actual.data(), static_cast<DWORD>(actual.size()), FILE_NAME_NORMALIZED);
+    const std::wstring expected = L"\\\\?\\" + path;
+    if (!length || length >= actual.size() ||
+        CompareStringOrdinal(actual.data(), static_cast<int>(length), expected.c_str(),
+                             static_cast<int>(expected.size()), TRUE) != CSTR_EQUAL)
+        return Result::UnsafeExecutable;
+
+    locked.push_back(std::move(file));
+    const std::array<std::uint32_t, 6> stamp = {info.ftCreationTime.dwLowDateTime,
+                                                info.ftCreationTime.dwHighDateTime,
+                                                info.ftLastWriteTime.dwLowDateTime,
+                                                info.ftLastWriteTime.dwHighDateTime,
+                                                info.nFileSizeHigh,
+                                                info.nFileSizeLow};
+    return fileRevision(stamp) == request.revision ? Result::Applied : Result::Changed;
+}
+
+Result saveShortcut(const Request &request, const std::wstring &path)
+{
+    const ComApartment com;
+    if (FAILED(com.result))
+        return Result::Failed;
+    Microsoft::WRL::ComPtr<IShellLinkW> link;
+    if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(link.GetAddressOf()))))
+        return Result::Failed;
+    const auto separator = request.executable.rfind(L'\\');
+    const std::wstring directory = request.executable.substr(0, separator);
+    if (FAILED(link->SetPath(request.executable.c_str())) ||
+        FAILED(link->SetArguments(request.arguments.c_str())) ||
+        FAILED(link->SetWorkingDirectory(directory.c_str())))
+        return Result::Failed;
+    Microsoft::WRL::ComPtr<IPersistFile> file;
+    if (FAILED(link.As(&file)) || FAILED(file->Save(path.c_str(), TRUE)))
+        return Result::Failed;
+    return Result::Applied;
+}
+
+Result addTrustedShortcut(const Request &request, const std::wstring &commonFolder)
+{
+    if (request.source != Source::CommonFolder || request.action != Action::Add ||
+        !validRequest(request) || commonFolder.empty())
+        return Result::InvalidRequest;
+
+    std::vector<ObjectHandle> locked;
+    const auto lockedResult = lockShortcutExecutable(request, locked);
+    if (lockedResult != Result::Applied)
+        return lockedResult;
+
+    wchar_t temporaryDirectory[MAX_PATH]{};
+    if (!GetTempPathW(MAX_PATH, temporaryDirectory))
+        return Result::Failed;
+    wchar_t temporaryFile[MAX_PATH]{};
+    if (!GetTempFileNameW(temporaryDirectory, L"ecs", 0, temporaryFile))
+        return Result::Failed;
+    const std::wstring temporaryPath = std::wstring(temporaryFile) + L".lnk";
+    if (!MoveFileExW(temporaryFile, temporaryPath.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        DeleteFileW(temporaryFile);
+        return Result::Failed;
+    }
+
+    const auto saved = saveShortcut(request, temporaryPath);
+    if (saved != Result::Applied) {
+        DeleteFileW(temporaryPath.c_str());
+        return saved;
+    }
+
+    const std::wstring destination = commonFolder + L'\\' + request.name + L".lnk";
+    if (MoveFileExW(temporaryPath.c_str(), destination.c_str(), MOVEFILE_WRITE_THROUGH))
+        return Result::Applied;
+    const DWORD error = GetLastError();
+    DeleteFileW(temporaryPath.c_str());
+    if (error == ERROR_ALREADY_EXISTS || error == ERROR_FILE_EXISTS)
+        return Result::AlreadyExists;
+    return error == ERROR_ACCESS_DENIED ? Result::AccessDenied : Result::Failed;
 }
 
 } // namespace electroclean::systemstartup

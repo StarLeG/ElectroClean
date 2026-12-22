@@ -61,12 +61,22 @@ std::optional<std::wstring> knownFolder(REFKNOWNFOLDERID id)
 
 Result run(int argc, wchar_t *const *argv)
 {
-    if (argc != 5 && argc != 6)
+    if (argc != 5 && argc != 6 && argc != 7)
         return Result::InvalidRequest;
+    const bool shortcut = argc == 7;
     const auto request =
-        protocol::decodeArguments(argv[1], argv[2], argv[3], argv[4], argc == 6 ? argv[5] : L"");
-    if (!request || (argc == 6) != (request->action == Action::Add))
+        shortcut ? protocol::decodeArguments(argv[1], argv[2], argv[3], argv[4], argv[5], argv[6])
+                 : protocol::decodeArguments(argv[1], argv[2], argv[3], argv[4],
+                                             argc == 6 ? argv[5] : L"");
+    if (!request || (argc >= 6) != (request->action == Action::Add) ||
+        shortcut != (request->source == Source::CommonFolder && request->action == Action::Add))
         return Result::InvalidRequest;
+    if (!elevated())
+        return Result::AccessDenied;
+    if (shortcut) {
+        const auto folder = knownFolder(FOLDERID_CommonStartup);
+        return folder ? protocol::addTrustedShortcut(*request, *folder) : Result::Failed;
+    }
     if (!elevated())
         return Result::AccessDenied;
     if (request->action == Action::Add) {
