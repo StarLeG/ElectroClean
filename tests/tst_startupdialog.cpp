@@ -655,7 +655,6 @@ void StartupDialogTest::addsForAllUsersOnlyAfterConfirmationAndWithoutArguments(
 namespace {
 
 constexpr int systemWideRole = Qt::UserRole + 1;
-constexpr int sourceKindRole = Qt::UserRole + 2;
 
 int sourceIndex(const QComboBox *source, StartupSource kind, bool systemWide)
 {
