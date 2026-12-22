@@ -749,6 +749,8 @@ bool isExpectedHelperImage(HANDLE file, const QString &path)
     return sha256.result().toHex() == QByteArray(systemstartup::helperSha256);
 }
 
+} // namespace
+
 StartupChangeResult launchSystemStartupHelper(const systemstartup::Request &request)
 {
     const auto arguments = systemstartup::encodeArguments(request);
@@ -814,12 +816,17 @@ StartupChangeResult launchSystemStartupHelper(const systemstartup::Request &requ
     return StartupChangeResult::Failed;
 }
 
+using SystemLaunch = StartupChangeResult (*)(const systemstartup::Request &);
+SystemLaunch g_systemLaunch = &launchSystemStartupHelper;
+
+namespace {
+
 StartupChangeResult launchSystemStartupHelper(systemstartup::Source source,
                                               const StartupEntry &entry,
                                               systemstartup::Action action)
 {
-    return launchSystemStartupHelper({source, entry.name.toStdWString(),
-                                      QString::fromLatin1(entry.revision).toStdWString(), action});
+    return g_systemLaunch({source, entry.name.toStdWString(),
+                           QString::fromLatin1(entry.revision).toStdWString(), action});
 }
 
 StartupChangeResult addSystemRegistryEntry(const QString &name, const QString &path)
@@ -846,8 +853,34 @@ StartupChangeResult addSystemRegistryEntry(const QString &name, const QString &p
     const auto revision = systemstartup::fileRevision(fileStamp(info));
     if (revision.empty())
         return StartupChangeResult::Failed;
-    return launchSystemStartupHelper({systemstartup::Source::Run64, name.toStdWString(), revision,
-                                      systemstartup::Action::Add, executable});
+    return g_systemLaunch({systemstartup::Source::Run64, name.toStdWString(), revision,
+                           systemstartup::Action::Add, executable});
+}
+
+StartupChangeResult addSystemShortcut(const QString &name, const QString &path,
+                                      const QString &arguments)
+{
+    if (path.size() >= MAX_PATH || !path.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive) ||
+        path.contains(u'"') || arguments.size() > 1023 || arguments.contains(QChar::Null) ||
+        arguments.contains(u'\n') || arguments.contains(u'\r') ||
+        probeLocalPath(path) != StartupTarget::Exists)
+        return StartupChangeResult::InvalidInput;
+    const auto executable = path.toStdWString();
+    if (!systemstartup::validName(systemstartup::Source::CommonFolder, name.toStdWString()) ||
+        !systemstartup::validExecutablePath(executable))
+        return StartupChangeResult::InvalidInput;
+    const DWORD attributes = GetFileAttributesW(executable.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+        return StartupChangeResult::InvalidInput;
+
+    WIN32_FILE_ATTRIBUTE_DATA info{};
+    if (!GetFileAttributesExW(executable.c_str(), GetFileExInfoStandard, &info))
+        return changeError(static_cast<LSTATUS>(GetLastError()));
+    const auto revision = systemstartup::fileRevision(fileStamp(info));
+    if (revision.empty())
+        return StartupChangeResult::Failed;
+    return g_systemLaunch({systemstartup::Source::CommonFolder, name.toStdWString(), revision,
+                           systemstartup::Action::Add, executable, arguments.toStdWString()});
 }
 
 } // namespace
@@ -976,9 +1009,14 @@ StartupChangeResult WindowsStartupManager::add(const NewStartupEntry &entry) con
     if (entry.systemWide) {
         if (!m_allowSystemElevation)
             return StartupChangeResult::ReadOnly;
-        if (entry.source != StartupSource::Run || !entry.arguments.isEmpty())
-            return StartupChangeResult::InvalidInput;
-        return addSystemRegistryEntry(name, path);
+        if (entry.source == StartupSource::Run) {
+            if (!entry.arguments.isEmpty())
+                return StartupChangeResult::InvalidInput;
+            return addSystemRegistryEntry(name, path);
+        }
+        if (entry.source == StartupSource::Folder)
+            return addSystemShortcut(name, path, entry.arguments);
+        return StartupChangeResult::InvalidInput;
     }
     if (path.size() >= MAX_PATH || !path.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive) ||
         path.contains(u'"') || entry.arguments.size() > 1023 ||
