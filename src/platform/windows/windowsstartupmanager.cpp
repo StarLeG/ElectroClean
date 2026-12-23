@@ -23,6 +23,7 @@
 #include <qt_windows.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <taskschd.h>
 #include <wrl/client.h>
 
 namespace electroclean {
@@ -819,6 +820,55 @@ StartupChangeResult launchSystemStartupHelper(const systemstartup::Request &requ
 using SystemLaunch = StartupChangeResult (*)(const systemstartup::Request &);
 SystemLaunch g_systemLaunch = &launchSystemStartupHelper;
 
+// Меняет только Enabled задачи. Подменяется в тестах, чтобы не трогать планировщик.
+using TaskStateChange = StartupChangeResult (*)(const QString &, bool);
+StartupChangeResult setScheduledTaskEnabled(const QString &path, bool enabled);
+TaskStateChange g_taskStateChange = &setScheduledTaskEnabled;
+
+StartupChangeResult setScheduledTaskEnabled(const QString &path, bool enabled)
+{
+    struct FreeBString
+    {
+        void operator()(OLECHAR *value) const { SysFreeString(value); }
+    };
+    const ComApartment com;
+    if (!com.available())
+        return StartupChangeResult::Failed;
+    Microsoft::WRL::ComPtr<ITaskService> service;
+    if (FAILED(CoCreateInstance(CLSID_TaskScheduler, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(service.GetAddressOf()))) ||
+        !service)
+        return StartupChangeResult::Failed;
+    const VARIANT empty{};
+    if (FAILED(service->Connect(empty, empty, empty, empty)))
+        return StartupChangeResult::Failed;
+    Microsoft::WRL::ComPtr<ITaskFolder> root;
+    const std::unique_ptr<OLECHAR, FreeBString> rootName(SysAllocString(L"\\"));
+    if (!rootName || FAILED(service->GetFolder(rootName.get(), root.GetAddressOf())) || !root)
+        return StartupChangeResult::Failed;
+
+    const auto taskPath = path.toStdWString();
+    const std::unique_ptr<OLECHAR, FreeBString> taskName(SysAllocString(taskPath.c_str()));
+    if (!taskName)
+        return StartupChangeResult::Failed;
+    Microsoft::WRL::ComPtr<IRegisteredTask> task;
+    const auto found = root->GetTask(taskName.get(), task.GetAddressOf());
+    if (FAILED(found) || !task)
+        return found == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND) ? StartupChangeResult::Changed
+                                                                 : StartupChangeResult::Failed;
+    VARIANT_BOOL current = VARIANT_FALSE;
+    if (FAILED(task->get_Enabled(&current)))
+        return StartupChangeResult::Failed;
+    // Не переключаем задачу, которую уже изменили после чтения списка.
+    if ((current == VARIANT_TRUE) == enabled)
+        return StartupChangeResult::Changed;
+    const auto result = task->put_Enabled(enabled ? VARIANT_TRUE : VARIANT_FALSE);
+    if (SUCCEEDED(result))
+        return StartupChangeResult::Applied;
+    return result == E_ACCESSDENIED ? StartupChangeResult::AccessDenied
+                                    : StartupChangeResult::Failed;
+}
+
 namespace {
 
 StartupChangeResult launchSystemStartupHelper(systemstartup::Source source,
@@ -961,7 +1011,15 @@ StartupSnapshot WindowsStartupManager::load(const Cancelled &cancelled,
 StartupChangeResult WindowsStartupManager::setEnabled(const StartupEntry &entry, bool enabled) const
 {
     const auto expected = enabled ? StartupStatus::Disabled : StartupStatus::Enabled;
-    if (!entry.canToggle || entry.status != expected || !hasNamedRevision(entry))
+    if (!entry.canToggle || entry.status != expected)
+        return StartupChangeResult::ReadOnly;
+    if (entry.source == StartupSource::ScheduledTask) {
+        if (!m_allowSystemElevation || !entry.requiresElevation ||
+            !entry.location.startsWith(u'\\'))
+            return StartupChangeResult::ReadOnly;
+        return g_taskStateChange(entry.location, enabled);
+    }
+    if (!hasNamedRevision(entry))
         return StartupChangeResult::ReadOnly;
     const auto action = enabled ? systemstartup::Action::Enable : systemstartup::Action::Disable;
 

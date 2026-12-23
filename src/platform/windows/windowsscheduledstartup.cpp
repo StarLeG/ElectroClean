@@ -242,6 +242,11 @@ ParsedStartupTask parseScheduledStartupTask(const QString &definition, const QSt
     result.entry.location = path;
     result.entry.source = StartupSource::ScheduledTask;
     result.entry.status = startupStatus(triggers, taskEnabled);
+    // Переключается только состояние задачи. Триггер при входе и команда не меняются,
+    // а непонятное состояние нельзя ни включить, ни выключить.
+    result.entry.canToggle =
+        taskEnabled.has_value() && result.entry.status != StartupStatus::Unknown;
+    result.entry.requiresElevation = result.entry.canToggle;
     result.entry.command = actions.commands.join(u'\n');
     result.entry.account = principalAccount(principals, actions.context);
     if (actions.count == 1)
