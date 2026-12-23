@@ -120,6 +120,7 @@ public:
     {
         if (entry.systemWide) {
             ++systemAddCalls;
+            lastAdded = entry;
             const auto outcome = systemAddResult.load();
             systemAdded.store(true);
             if (outcome != StartupChangeResult::Applied)
@@ -164,6 +165,7 @@ public:
     bool includeSystemEntry = false;
     mutable std::atomic_int systemCalls = 0;
     mutable std::atomic_int systemAddCalls = 0;
+    mutable NewStartupEntry lastAdded{};
     std::atomic<StartupChangeResult> systemAddResult = StartupChangeResult::Applied;
     mutable std::atomic_bool systemAdded = false;
     mutable std::atomic_int systemRemovalPreviews = 0;
@@ -299,6 +301,7 @@ private slots:
     void reportsStaleEntriesWithoutChangingTheirDisplayedStatus();
     void submitsAddFormAndRefreshesTheList();
     void addsForAllUsersOnlyAfterConfirmationAndWithoutArguments();
+    void addsCommonStartupShortcutWithArguments();
     void refreshesWhenSystemAdditionResultIsUnknown();
     void translatesStartupDialog();
     void previewsRemovalAndOnlyAppliesAfterConfirmation();
@@ -647,6 +650,111 @@ void StartupDialogTest::addsForAllUsersOnlyAfterConfirmationAndWithoutArguments(
     QCOMPARE(manager->systemAddCalls.load(), 1);
     QVERIFY(manager->systemAdded.load());
     QCOMPARE(table->model()->index(2, 0).data().toString(), QStringLiteral("System Added"));
+}
+
+namespace {
+
+constexpr int systemWideRole = Qt::UserRole + 1;
+
+int sourceIndex(const QComboBox *source, StartupSource kind, bool systemWide)
+{
+    for (int index = 0; index < source->count(); ++index) {
+        if (source->itemData(index).toInt() == static_cast<int>(kind) &&
+            source->itemData(index, systemWideRole).toBool() == systemWide)
+            return index;
+    }
+    return -1;
+}
+
+} // namespace
+
+void StartupDialogTest::addsCommonStartupShortcutWithArguments()
+{
+    auto manager = std::make_shared<FakeStartupManager>();
+    StartupDialog dialog(manager);
+    const auto *feedback = dialog.findChild<QLabel *>(QStringLiteral("startupFeedback"));
+    auto *add = dialog.findChild<QPushButton *>(QStringLiteral("startupAdd"));
+    QVERIFY(feedback && add);
+    QTRY_VERIFY(add->isEnabled());
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString executable =
+        QDir::toNativeSeparators(QDir(directory.path()).filePath(QStringLiteral("App.exe")));
+    QVERIFY(QFile(executable).open(QIODevice::WriteOnly));
+
+    QTimer rejectGuard(nullptr);
+    rejectGuard.setSingleShot(true);
+    rejectGuard.setInterval(2000);
+    QObject::connect(&rejectGuard, &QTimer::timeout, &dialog, [&dialog] {
+        if (auto *form = dialog.findChild<QDialog *>(QStringLiteral("startupAddForm")))
+            form->reject();
+    });
+
+    const auto submit = [&](const QString &name, StartupChangeResult outcome) {
+        manager->systemAddCalls = 0;
+        manager->systemAddResult = outcome;
+        rejectGuard.start();
+        QTimer::singleShot(0, &dialog, [&, name] {
+            auto *form = dialog.findChild<QDialog *>(QStringLiteral("startupAddForm"));
+            if (!form)
+                return;
+            auto *nameField = form->findChild<QLineEdit *>(QStringLiteral("startupNewName"));
+            auto *path = form->findChild<QLineEdit *>(QStringLiteral("startupExecutable"));
+            auto *args = form->findChild<QLineEdit *>(QStringLiteral("startupArguments"));
+            auto *source = form->findChild<QComboBox *>(QStringLiteral("startupNewSource"));
+            auto *button = form->findChild<QPushButton *>(QStringLiteral("startupAddSubmit"));
+            const int folder = source ? sourceIndex(source, StartupSource::Folder, true) : -1;
+            if (!nameField || !path || !args || !button || folder < 0) {
+                form->reject();
+                return;
+            }
+            nameField->setText(name);
+            path->setText(executable);
+            args->setText(QStringLiteral("--safe"));
+            source->setCurrentIndex(folder);
+            if (!args->isEnabled() || !button->isEnabled()) {
+                form->reject();
+                return;
+            }
+            QTimer::singleShot(0, &dialog, [&dialog, name, executable] {
+                auto *box =
+                    dialog.findChild<QMessageBox *>(QStringLiteral("startupConfirmSystemAdd"));
+                if (!box)
+                    return;
+                const bool showsShortcut = box->text().contains(name + QStringLiteral(".lnk")) &&
+                                           box->text().contains(executable) &&
+                                           box->text().contains(QStringLiteral("--safe"));
+                if (auto *choice =
+                        box->button(showsShortcut ? QMessageBox::Yes : QMessageBox::Cancel))
+                    choice->click();
+                else
+                    box->reject();
+            });
+            button->click();
+        });
+        add->click();
+    };
+
+    submit(QStringLiteral("Example"), StartupChangeResult::Applied);
+    QTRY_COMPARE(manager->systemAddCalls.load(), 1);
+    QCOMPARE(manager->lastAdded.source, StartupSource::Folder);
+    QCOMPARE(manager->lastAdded.systemWide, true);
+    QCOMPARE(manager->lastAdded.name, QStringLiteral("Example"));
+    QCOMPARE(manager->lastAdded.executable, executable);
+    QCOMPARE(manager->lastAdded.arguments, QStringLiteral("--safe"));
+
+    submit(QStringLiteral("CON"), StartupChangeResult::Applied);
+    QTRY_VERIFY(feedback->text().contains(QStringLiteral("Проверьте имя")));
+    QCOMPARE(manager->systemAddCalls.load(), 0);
+
+    const auto expectOutcome = [&](StartupChangeResult outcome, const QString &text) {
+        submit(QStringLiteral("Example"), outcome);
+        QTRY_VERIFY(feedback->text().contains(text));
+    };
+    expectOutcome(StartupChangeResult::AlreadyExists, QStringLiteral("уже есть"));
+    expectOutcome(StartupChangeResult::ElevationCancelled, QStringLiteral("отменён"));
+    expectOutcome(StartupChangeResult::Unknown, QStringLiteral("Результат пока неизвестен"));
 }
 
 void StartupDialogTest::refreshesWhenSystemAdditionResultIsUnknown()

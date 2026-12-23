@@ -356,6 +356,8 @@ void StartupDialog::showAddForm()
     source->addItem(tr("Реестр (Run для всех пользователей)"),
                     static_cast<int>(StartupSource::Run));
     source->setItemData(source->count() - 1, true, systemWideRole);
+    source->addItem(tr("Общая папка автозагрузки"), static_cast<int>(StartupSource::Folder));
+    source->setItemData(source->count() - 1, true, systemWideRole);
     source->setCurrentIndex(m_addDraft.systemWide
                                 ? source->findData(true, systemWideRole)
                                 : source->findData(static_cast<int>(m_addDraft.source)));
@@ -367,9 +369,11 @@ void StartupDialog::showAddForm()
     note->setWordWrap(true);
     layout->addRow(note);
     const auto updateScope = [source, arguments, note] {
-        const bool systemWide = source->currentData(systemWideRole).toBool();
-        arguments->setEnabled(!systemWide);
-        note->setText(systemWide
+        const bool systemRun =
+            source->currentData(systemWideRole).toBool() &&
+            source->currentData().toInt() == static_cast<int>(StartupSource::Run);
+        arguments->setEnabled(!systemRun);
+        note->setText(systemRun
                           ? tr("Для всех пользователей: выберите .exe из Program Files. Аргументы "
                                "недоступны; Windows запросит права администратора.")
                           : tr("Запись создаётся для текущего пользователя. Для Run действует "
@@ -402,12 +406,38 @@ void StartupDialog::showAddForm()
     connect(buttons, &QDialogButtonBox::rejected, &form, &QDialog::reject);
     updateButton();
     form.resize(560, form.sizeHint().height());
+
+    const auto validShortcutName = [](const QString &shortcutName) {
+        const QString invalid = QStringLiteral("<>\"|?*:/\\");
+        if (shortcutName.isEmpty() || shortcutName == QLatin1String(".") ||
+            shortcutName == QLatin1String("..") || shortcutName.endsWith(u'.') ||
+            shortcutName.endsWith(u' ') ||
+            std::any_of(shortcutName.cbegin(), shortcutName.cend(),
+                        [&invalid](QChar c) { return c.unicode() < 32 || invalid.contains(c); }))
+            return false;
+        const QString base = shortcutName.section(u'.', 0, 0).trimmed().toUpper();
+        if (base == QLatin1String("CON") || base == QLatin1String("PRN") ||
+            base == QLatin1String("AUX") || base == QLatin1String("NUL") ||
+            base == QLatin1String("CONIN$") || base == QLatin1String("CONOUT$"))
+            return false;
+        return base.size() != 4 ||
+               !(base.startsWith(QLatin1String("COM")) || base.startsWith(QLatin1String("LPT"))) ||
+               !QStringLiteral("123456789¹²³").contains(base.back());
+    };
+
     if (form.exec() != QDialog::Accepted)
         return;
     const bool systemWide = source->currentData(systemWideRole).toBool();
+    const bool systemFolder =
+        systemWide && source->currentData().toInt() == static_cast<int>(StartupSource::Folder);
     m_addDraft = {name->text().trimmed(), path->text().trimmed(),
-                  systemWide ? QString{} : arguments->text(),
+                  systemWide && !systemFolder ? QString{} : arguments->text(),
                   static_cast<StartupSource>(source->currentData().toInt()), systemWide};
+    if (systemFolder && !validShortcutName(m_addDraft.name)) {
+        m_feedback->setText(tr("Проверьте имя, путь к локальному файлу .exe и длину команды."));
+        m_feedback->show();
+        return;
+    }
     if (systemWide && !confirmSystemAdd(m_addDraft))
         return;
     startChange(Operation::Add, tr("Добавление записи…"), false);
@@ -418,11 +448,17 @@ void StartupDialog::showAddForm()
 
 bool StartupDialog::confirmSystemAdd(const NewStartupEntry &entry)
 {
-    QMessageBox confirmation(QMessageBox::Question, tr("Права администратора"),
-                             tr("Добавить системную запись «%1»?\n\nПрограмма: %2\n\nЗапись "
-                                "создаётся для всех пользователей компьютера. Windows запросит "
-                                "права администратора только для добавления записи.")
-                                 .arg(entry.name, entry.executable),
+    const QString prompt =
+        entry.source == StartupSource::Folder
+            ? tr("Добавить ярлык «%1» в общую папку автозагрузки?\n\nКоманда: \"%2\" %3\n\nЯрлык "
+                 "создаётся для всех пользователей компьютера. Windows запросит права "
+                 "администратора только для добавления ярлыка.")
+                  .arg(entry.name + QStringLiteral(".lnk"), entry.executable, entry.arguments)
+            : tr("Добавить системную запись «%1»?\n\nПрограмма: %2\n\nЗапись создаётся для всех "
+                 "пользователей компьютера. Windows запросит права администратора только для "
+                 "добавления записи.")
+                  .arg(entry.name, entry.executable);
+    QMessageBox confirmation(QMessageBox::Question, tr("Права администратора"), prompt,
                              QMessageBox::Yes | QMessageBox::Cancel, this);
     confirmation.setObjectName(QStringLiteral("startupConfirmSystemAdd"));
     confirmation.setTextFormat(Qt::PlainText);
