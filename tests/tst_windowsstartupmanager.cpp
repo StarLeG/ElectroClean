@@ -17,7 +17,8 @@ using namespace electroclean;
 
 namespace electroclean {
 extern StartupChangeResult (*g_systemLaunch)(const systemstartup::Request &);
-}
+extern StartupChangeResult (*g_taskStateChange)(const QString &, bool);
+} // namespace electroclean
 
 namespace {
 
@@ -78,10 +79,12 @@ private slots:
     void addsShortcutAndDeletesOnlyUnchangedShortcuts();
     void rejectsUnsafeSystemStartupEntriesBeforeElevation();
     void preparesSystemShortcutRequestWithoutElevation();
+    void togglesScheduledTaskThroughTaskStateChange();
 
 private:
     QString m_root;
     StartupChangeResult (*m_systemLaunch)(const systemstartup::Request &) = nullptr;
+    StartupChangeResult (*m_taskStateChange)(const QString &, bool) = nullptr;
 };
 
 void WindowsStartupManagerTest::init()
@@ -89,11 +92,13 @@ void WindowsStartupManagerTest::init()
     m_root = QStringLiteral("Software\\ElectroCleanTest\\Startup-") +
              QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_systemLaunch = g_systemLaunch;
+    m_taskStateChange = g_taskStateChange;
 }
 
 void WindowsStartupManagerTest::cleanup()
 {
     g_systemLaunch = m_systemLaunch;
+    g_taskStateChange = m_taskStateChange;
     const auto result = RegDeleteTreeW(HKEY_CURRENT_USER, m_root.toStdWString().c_str());
     QVERIFY(result == ERROR_SUCCESS || result == ERROR_FILE_NOT_FOUND);
 }
@@ -506,6 +511,53 @@ void WindowsStartupManagerTest::preparesSystemShortcutRequestWithoutElevation()
     shortcut.arguments = QStringLiteral("--broken\nline");
     QCOMPARE(manager.add(shortcut), StartupChangeResult::InvalidInput);
     QCOMPARE(g_launchCount, 1);
+}
+
+namespace {
+
+QString g_taskPath;
+bool g_taskEnabled = false;
+int g_taskChangeCount = 0;
+
+StartupChangeResult captureTaskStateChange(const QString &path, bool enabled)
+{
+    g_taskPath = path;
+    g_taskEnabled = enabled;
+    ++g_taskChangeCount;
+    return StartupChangeResult::Applied;
+}
+
+} // namespace
+
+void WindowsStartupManagerTest::togglesScheduledTaskThroughTaskStateChange()
+{
+    g_taskChangeCount = 0;
+    g_launchCount = 0;
+    g_taskStateChange = &captureTaskStateChange;
+    WindowsStartupManager manager;
+    StartupEntry task{QStringLiteral("Desk logon"),
+                      QString{},
+                      QStringLiteral("\\Example\\Desk logon"),
+                      StartupSource::ScheduledTask,
+                      StartupStatus::Enabled,
+                      StartupTarget::Unchecked,
+                      true,
+                      {},
+                      false,
+                      {},
+                      true};
+    QCOMPARE(manager.setEnabled(task, false), StartupChangeResult::Applied);
+    QCOMPARE(g_taskChangeCount, 1);
+    QCOMPARE(g_launchCount, 0);
+    QCOMPARE(g_taskPath, QStringLiteral("\\Example\\Desk logon"));
+    QCOMPARE(g_taskEnabled, false);
+
+    task.canToggle = false;
+    QCOMPARE(manager.setEnabled(task, false), StartupChangeResult::ReadOnly);
+    task.canToggle = true;
+    task.status = StartupStatus::Unknown;
+    QCOMPARE(manager.setEnabled(task, false), StartupChangeResult::ReadOnly);
+    QCOMPARE(g_taskChangeCount, 1);
 }
 
 QTEST_GUILESS_MAIN(WindowsStartupManagerTest)

@@ -56,7 +56,8 @@ void WindowsScheduledStartupTest::readsLogonTaskAndActionPrincipal()
     QCOMPARE(entry.account, QStringLiteral("S-1-5-32-545"));
     QCOMPARE(entry.command, QStringLiteral("\"%SystemRoot%\\example.exe\" --label \"A & B\""));
     QCOMPARE(result.startup->executablePath, QStringLiteral("%SystemRoot%\\example.exe"));
-    QVERIFY(!entry.canToggle);
+    QVERIFY(entry.canToggle);
+    QVERIFY(entry.requiresElevation);
     QVERIFY(!entry.canRemove);
 }
 
@@ -107,6 +108,9 @@ void WindowsScheduledStartupTest::respectsTaskAndTriggerStatus()
     QVERIFY(result.valid);
     QVERIFY(result.startup);
     QCOMPARE(result.startup->entry.status, expected);
+    QCOMPARE(result.startup->entry.canToggle,
+             enabled.has_value() && expected != StartupStatus::Unknown);
+    QCOMPARE(result.startup->entry.requiresElevation, result.startup->entry.canToggle);
 }
 
 void WindowsScheduledStartupTest::doesNotProbeOneTargetForMultipleActions()

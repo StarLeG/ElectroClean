@@ -72,6 +72,8 @@ public:
             task.location = QStringLiteral("\\Example\\Desk logon");
             task.source = StartupSource::ScheduledTask;
             task.status = StartupStatus::Enabled;
+            task.canToggle = true;
+            task.requiresElevation = true;
             task.account = QStringLiteral("EXAMPLE\\operator");
             snapshot.entries.append(task);
         }
@@ -363,8 +365,23 @@ void StartupDialogTest::displaysScheduledTasksAsReadOnly()
     QCOMPARE(model->index(0, 6).data().toString(), QStringLiteral("\\Example\\Desk logon"));
     table->selectRow(0);
     QVERIFY(!enable->isEnabled());
-    QVERIFY(!disable->isEnabled());
+    QVERIFY(disable->isEnabled());
     QVERIFY(!remove->isEnabled());
+    bool sawTaskConfirmation = false;
+    QTimer::singleShot(0, &dialog, [&] {
+        auto *box = dialog.findChild<QMessageBox *>(QStringLiteral("startupConfirmElevation"));
+        if (!box)
+            return;
+        sawTaskConfirmation = box->text().contains(QStringLiteral("Desk logon")) &&
+                              box->text().contains(QStringLiteral("\\Example\\Desk logon"));
+        if (auto *button = box->button(QMessageBox::Cancel))
+            button->click();
+        else
+            box->reject();
+    });
+    const_cast<QPushButton *>(disable)->click();
+    QTRY_VERIFY(sawTaskConfirmation);
+    QCOMPARE(manager->systemCalls.load(), 0);
 }
 
 void StartupDialogTest::elevatesOnlyOneConfirmedSystemEntry()
